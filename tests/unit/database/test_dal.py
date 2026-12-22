@@ -68,6 +68,27 @@ class TestBotConfigsDal:
         mock_dal.db_utils.execute.assert_called_once()
 
     @pytest.mark.asyncio
+    async def test_update_bot_game(self, mock_dal):
+        """Test update_bot_game writes the game column."""
+        await mock_dal.update_bot_game("testGame")
+        stmt = mock_dal.db_utils.execute.call_args[0][0]
+        assert stmt.compile().params["game"] == "testGame"
+
+    @pytest.mark.asyncio
+    async def test_get_bot_description(self, mock_dal):
+        """Test get_bot_description calls fetchvalue and returns the description."""
+        mock_dal.db_utils.fetchvalue.return_value = "My bot"
+        assert await mock_dal.get_bot_description() == "My bot"
+        mock_dal.db_utils.fetchvalue.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_get_bot_game(self, mock_dal):
+        """Test get_bot_game calls fetchvalue and returns the game."""
+        mock_dal.db_utils.fetchvalue.return_value = "testGame"
+        assert await mock_dal.get_bot_game() == "testGame"
+        mock_dal.db_utils.fetchvalue.assert_called_once()
+
+    @pytest.mark.asyncio
     async def test_get_bot_configs(self, mock_dal):
         """Test get_bot_configs calls fetchall and returns results."""
         expected_results = [{"id": 1, "prefix": "!", "description": "A bot"}]

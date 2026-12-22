@@ -252,14 +252,17 @@ class TestSessionCommand:
             mock_dal.return_value.get_api_key_by_user = AsyncMock(return_value=api_key_no_perms)
             with patch("src.gw2.cogs.sessions.Gw2ConfigsDal") as mock_configs:
                 mock_configs.return_value.get_gw2_server_configs = AsyncMock(return_value=[{"session": True}])
-                with patch("src.gw2.cogs.sessions.bot_utils.send_error_msg") as mock_error:
-                    await session(mock_ctx)
-                    mock_error.assert_called_once()
-                    assert "permissions" in mock_error.call_args[0][1].lower()
+                with patch("src.gw2.cogs.sessions.Gw2SessionsDal") as mock_sessions_dal:
+                    mock_sessions_dal.return_value.get_user_last_session = AsyncMock(return_value=None)
+                    with patch("src.gw2.tools.gw2_utils.bot_utils.send_embed", new_callable=AsyncMock) as mock_send:
+                        await session(mock_ctx)
+                        embed = mock_send.call_args[0][1]
+                        assert embed.title == gw2_messages.Session.TITLE
+                        assert embed.description == "`Need account, progression, wallet permissions`"
 
     @pytest.mark.asyncio
     async def test_session_has_some_permissions_not_all_missing(self, mock_ctx):
-        """Test session command when some but not all permissions are present (should pass)."""
+        """Test session command when some but not all permissions are present and no session was recorded."""
         api_key_some_perms = [{"key": "test-api-key", "server": "Anvil Rock", "permissions": "account,guilds"}]
         with patch("src.gw2.cogs.sessions.Gw2KeyDal") as mock_dal:
             mock_dal.return_value.get_api_key_by_user = AsyncMock(return_value=api_key_some_perms)
@@ -267,9 +270,10 @@ class TestSessionCommand:
                 mock_configs.return_value.get_gw2_server_configs = AsyncMock(return_value=[{"session": True}])
                 with patch("src.gw2.cogs.sessions.Gw2SessionsDal") as mock_sessions_dal:
                     mock_sessions_dal.return_value.get_user_last_session = AsyncMock(return_value=None)
-                    with patch("src.gw2.cogs.sessions.bot_utils.send_error_msg") as mock_error:
+                    with patch("src.gw2.tools.gw2_utils.bot_utils.send_embed", new_callable=AsyncMock) as mock_send:
                         await session(mock_ctx)
-                        mock_error.assert_called_once()
+                        embed = mock_send.call_args[0][1]
+                        assert embed.description == "`Need progression, wallet permissions`"
 
     @pytest.mark.asyncio
     async def test_session_no_session_found(self, mock_ctx, sample_api_key_data):

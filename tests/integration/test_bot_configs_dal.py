@@ -47,3 +47,17 @@ async def test_update_prefix_does_not_affect_other_fields(db_session, log):
     assert row["prefix"] == "$"
     assert row["author_id"] == int(variables.AUTHOR_ID)
     assert row["url"] == variables.BOT_WEBPAGE_URL
+
+
+async def test_get_bot_game_defaults_to_none(db_session, log):
+    dal = BotConfigsDal(db_session, log)
+    assert await dal.get_bot_game() is None
+
+
+async def test_update_bot_game(db_session, log):
+    dal = BotConfigsDal(db_session, log)
+    await dal.update_bot_game("testGame")
+    assert await dal.get_bot_game() == "testGame"
+    results = await dal.get_bot_configs()
+    assert results[0]["prefix"] == variables.PREFIX
+    assert results[0]["description"] == variables.DESCRIPTION

@@ -140,6 +140,7 @@ class TestOwner:
         activity_call = owner_cog.bot.change_presence.call_args[1]["activity"]
         assert isinstance(activity_call, discord.Game)
         assert activity_call.name == "Test Game | %help"
+        assert owner_cog.bot.activity.name == "Test Game | %help"
 
     @pytest.mark.asyncio
     @patch("src.bot.cogs.owner.BotConfigsDal")

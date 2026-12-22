@@ -60,8 +60,8 @@ class Bot(commands.Bot):
                     else None
                 ),
                 "BotReactionWords": (
-                    [word.strip() for word in bot_settings.bot_reaction_words.split(",")]
-                    if bot_settings.bot_reaction_words
+                    [word.strip() for word in bot_settings.reaction_words.split(",")]
+                    if bot_settings.reaction_words
                     else []
                 ),
                 "EmbedColor": bot_utils.get_color_settings(bot_settings.embed_color),

@@ -2,6 +2,7 @@
 
 import discord
 import pytest
+import re
 import sys
 from discord.ext import commands
 from unittest.mock import AsyncMock, MagicMock, Mock
@@ -499,193 +500,82 @@ class TestSendPagesToDestination:
 
 
 class TestSendBotHelp:
-    """Test send_bot_help method with subcommand pages."""
+    """Test send_bot_help with one page per top-level command."""
 
-    @pytest.mark.asyncio
-    async def test_send_bot_help_adds_subcommand_pages_for_groups(self):
-        """Verify groups get separate pages listing their subcommands."""
-        cmd = CustomHelpCommand()
-        cmd.context = MagicMock()
-        cmd.context.author = MagicMock()
-        cmd.context.author.send = AsyncMock()
-        cmd.dm_help = False
-
-        bot = MagicMock()
-        bot.description = ""
-        cmd.context.bot = bot
-
-        mock_cog = MagicMock()
-        mock_cog.qualified_name = "Config"
-
-        sub1 = MagicMock(spec=commands.Command)
-        sub1.name = "botgame"
-        sub1.short_doc = "Change bot game."
-        sub1.cog = mock_cog
-        sub1.hidden = False
-        sub1.checks = []
-        sub1.enabled = True
-
-        sub2 = MagicMock(spec=commands.Command)
-        sub2.name = "config"
-        sub2.short_doc = "Bot configuration."
-        sub2.cog = mock_cog
-        sub2.hidden = False
-        sub2.checks = []
-        sub2.enabled = True
-
-        group_cmd = MagicMock(spec=commands.Group)
-        group_cmd.name = "admin"
-        group_cmd.short_doc = "Admin commands."
-        group_cmd.cog = mock_cog
-        group_cmd.hidden = False
-        group_cmd.checks = []
-        group_cmd.enabled = True
-        group_cmd.qualified_name = "admin"
-        group_cmd.commands = [sub1, sub2]
-
-        regular_cmd = MagicMock(spec=commands.Command)
-        regular_cmd.name = "roll"
-        regular_cmd.short_doc = "Roll a die."
-        regular_cmd.cog = mock_cog
-        regular_cmd.hidden = False
-        regular_cmd.checks = []
-        regular_cmd.enabled = True
-
-        bot.commands = [group_cmd, regular_cmd]
-
-        sent_pages = []
-
-        async def capture_send_pages():
-            sent_pages.extend(cmd.paginator.pages)
-
-        cmd.send_pages = capture_send_pages
-
-        async def mock_filter(cmds, *, sort=True, key=None):
-            return sorted(cmds, key=lambda c: c.name) if sort else list(cmds)
-
-        cmd.filter_commands = mock_filter
-
-        mapping = {mock_cog: [group_cmd, regular_cmd], None: []}
-        await cmd.send_bot_help(mapping)
-
-        assert len(sent_pages) >= 2
-
-        assert "admin" in sent_pages[0]
-        assert "roll" in sent_pages[0]
-
-        subcommand_page = sent_pages[1]
-        assert "admin subcommands:" in subcommand_page
-        assert "botgame" in subcommand_page
-        assert "config" in subcommand_page
-
-    @pytest.mark.asyncio
-    async def test_send_bot_help_starts_with_bot_description(self):
-        cmd = CustomHelpCommand()
-        cmd.context = MagicMock()
-        cmd.dm_help = False
-        cmd.context.bot.description = "A helpful test bot"
-        cmd.context.bot.commands = []
-
-        sent_pages = []
-
-        async def capture_send_pages():
-            sent_pages.extend(cmd.paginator.pages)
-
-        async def mock_filter(cmds, *, sort=True, key=None):
-            return list(cmds)
-
-        cmd.send_pages = capture_send_pages
-        cmd.filter_commands = mock_filter
+    @staticmethod
+    async def _pages(bot_commands, description="", **options):
+        cmd = CustomHelpCommand(**options)
+        cmd.context = MagicMock(clean_prefix="!")
+        cmd.context.bot.description = description
+        cmd.context.bot.commands = bot_commands
+        cmd.verify_checks = False
+        cmd.send_pages = AsyncMock()
         await cmd.send_bot_help({None: []})
+        return cmd.paginator.pages
 
-        assert sent_pages
-        assert sent_pages[0].lstrip("`\n").startswith("A helpful test bot")
+    @staticmethod
+    def _command(name, doc, cls=commands.Command, **kwargs):
+        async def callback(ctx):
+            pass
 
-    @pytest.mark.asyncio
-    async def test_send_bot_help_no_subcommand_page_for_empty_groups(self):
-        """Verify groups with no subcommands don't get extra pages."""
-        cmd = CustomHelpCommand()
-        cmd.context = MagicMock()
-        cmd.context.author = MagicMock()
-        cmd.context.author.send = AsyncMock()
-        cmd.dm_help = False
+        return cls(callback, name=name, help=doc, **kwargs)
 
-        bot = MagicMock()
-        bot.description = ""
-        cmd.context.bot = bot
-
-        mock_cog = MagicMock()
-        mock_cog.qualified_name = "Config"
-
-        group_cmd = MagicMock(spec=commands.Group)
-        group_cmd.name = "admin"
-        group_cmd.short_doc = "Admin commands."
-        group_cmd.cog = mock_cog
-        group_cmd.hidden = False
-        group_cmd.checks = []
-        group_cmd.enabled = True
-        group_cmd.qualified_name = "admin"
-        group_cmd.commands = []
-
-        bot.commands = [group_cmd]
-
-        sent_pages = []
-
-        async def capture_send_pages():
-            sent_pages.extend(cmd.paginator.pages)
-
-        cmd.send_pages = capture_send_pages
-
-        async def mock_filter(cmds, *, sort=True, key=None):
-            return sorted(cmds, key=lambda c: c.name) if sort else list(cmds)
-
-        cmd.filter_commands = mock_filter
-
-        mapping = {mock_cog: [group_cmd], None: []}
-        await cmd.send_bot_help(mapping)
-
-        assert len(sent_pages) == 1
+    @pytest.fixture
+    def gw2(self):
+        """Create a group with a plain and a nested subcommand."""
+        gw2 = self._command("gw2", "Guild Wars 2 commands.\n\nAvailable subcommands:\n    old list", commands.Group)
+        key = self._command("key", "Manage keys.", commands.Group)
+        key.add_command(self._command("add", "Add a key."))
+        gw2.add_command(key)
+        gw2.add_command(self._command("account", "Show account."))
+        gw2.add_command(self._command("secret", "Hidden one.", hidden=True))
+        return gw2
 
     @pytest.mark.asyncio
-    async def test_send_bot_help_regular_commands_no_extra_pages(self):
-        """Verify non-group commands don't generate extra pages."""
-        cmd = CustomHelpCommand()
-        cmd.context = MagicMock()
-        cmd.context.author = MagicMock()
-        cmd.context.author.send = AsyncMock()
-        cmd.dm_help = False
+    async def test_overview_then_one_page_per_command(self, gw2):
+        pages = await self._pages([gw2, self._command("ping", "Pong!"), self._command("roll", "Roll a die.")])
 
-        bot = MagicMock()
-        bot.description = ""
-        cmd.context.bot = bot
+        assert len(pages) == 4
+        assert all(name in pages[0] for name in ("gw2", "ping", "roll"))
+        assert "!gw2" in pages[1]
+        assert "!ping" in pages[2]
+        assert "!roll" in pages[3]
+        assert "roll" not in pages[2]
 
-        mock_cog = MagicMock()
-        mock_cog.qualified_name = "General"
+    @pytest.mark.asyncio
+    async def test_group_page_lists_nested_subcommands(self, gw2):
+        page = (await self._pages([gw2]))[1]
 
-        regular_cmd = MagicMock(spec=commands.Command)
-        regular_cmd.name = "ping"
-        regular_cmd.short_doc = "Pong!"
-        regular_cmd.cog = mock_cog
-        regular_cmd.hidden = False
-        regular_cmd.checks = []
-        regular_cmd.enabled = True
+        assert "Guild Wars 2 commands." in page
+        assert "Subcommands:" in page
+        assert re.search(r"^  account +Show account\.$", page, re.MULTILINE)
+        assert re.search(r"^  key +Manage keys\.$", page, re.MULTILINE)
+        assert re.search(r"^  key add +Add a key\.$", page, re.MULTILINE)
+        assert "secret" not in page
+        assert "old list" not in page
 
-        bot.commands = [regular_cmd]
+    @pytest.mark.asyncio
+    async def test_simple_command_page_shows_full_help(self):
+        pages = await self._pages([self._command("ping", "Pong!\n\nUsage:\n    ping")])
+        assert "Usage:\n    ping" in pages[1]
 
-        sent_pages = []
+    @pytest.mark.asyncio
+    async def test_group_without_subcommands(self):
+        pages = await self._pages([self._command("admin", "Admin commands.", commands.Group)])
+        assert len(pages) == 2
+        assert "Subcommands:" not in pages[1]
 
-        async def capture_send_pages():
-            sent_pages.extend(cmd.paginator.pages)
+    @pytest.mark.asyncio
+    async def test_long_group_spills_onto_next_page(self):
+        group = self._command("big", "Big group.", commands.Group)
+        for number in range(40):
+            group.add_command(self._command(f"sub{number:02}", "Some description of this subcommand."))
+        pages = await self._pages([group])
+        assert len(pages) > 2
+        assert all(len(page) <= 1000 for page in pages)
+        assert "sub39" in pages[-1]
 
-        cmd.send_pages = capture_send_pages
-
-        async def mock_filter(cmds, *, sort=True, key=None):
-            return sorted(cmds, key=lambda c: c.name) if sort else list(cmds)
-
-        cmd.filter_commands = mock_filter
-
-        mapping = {mock_cog: [regular_cmd], None: []}
-        await cmd.send_bot_help(mapping)
-
-        assert len(sent_pages) == 1
-        assert "ping" in sent_pages[0]
+    @pytest.mark.asyncio
+    async def test_starts_with_bot_description(self):
+        pages = await self._pages([], description="A helpful test bot")
+        assert pages[0].lstrip("`\n").startswith("A helpful test bot")

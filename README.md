@@ -140,7 +140,7 @@ All configuration is done through environment variables in the `.env` file.
 | `BOT_EMBED_COLOR`         | `green`           | Default embed color                                        |
 | `BOT_EMBED_OWNER_COLOR`   | `dark_purple`     | Owner command embed color                                  |
 | `BOT_ALLOWED_DM_COMMANDS` | `owner,about,gw2` | Commands allowed in DMs                                    |
-| `BOT_BOT_REACTION_WORDS`  | `stupid,noob`     | Words that trigger bot reactions                           |
+| `BOT_REACTION_WORDS`      | `stupid,noob`     | Words that trigger bot reactions                           |
 | `BOT_EXCLUSIVE_USERS`     |                   | Restrict bot to specific users (comma-separated IDs)       |
 | `BOT_BG_ACTIVITY_TIMER`   | `0`               | Background activity rotation timer (seconds, 0 = disabled) |
 
@@ -148,14 +148,14 @@ All configuration is done through environment variables in the `.env` file.
 Configure any subset of the three providers — commands for unconfigured providers will return an error embed and the rest will still work.
 
 | Variable                | Default                 | Description                              |
-|:------------------------|:------------------------|:-----------------------------------------|
-| `BOT_DEFAULT_AI_MODEL`  | `gpt`                   | Model behind `ai` / `aiweb`: `claude`, `gpt` or `gemini` |
+|:------------------------|:------------------------------|:---------------------------------------------------------|
+| `BOT_DEFAULT_AI_MODEL`  | `claude`                   | Model behind `ai` / `aiweb`: `claude`, `gpt` or `gemini` |
 | `BOT_OPENAI_API_KEY`    |                         | OpenAI API key (powers `gpt`, `gptweb`)  |
-| `BOT_OPENAI_MODEL`      | `gpt-5.5`               | OpenAI model name                        |
+| `BOT_OPENAI_MODEL`      | `gpt-6.3-astra`               | OpenAI model name                        |
 | `BOT_ANTHROPIC_API_KEY` |                         | Anthropic API key (powers `claude`, `claudeweb`) |
-| `BOT_ANTHROPIC_MODEL`   | `claude-opus-4-8`       | Anthropic model name                     |
+| `BOT_ANTHROPIC_MODEL`   | `claude-opus-5-6`       | Anthropic model name                     |
 | `BOT_GEMINI_API_KEY`    |                         | Google AI Studio key (powers `gemini`, `geminiweb`) |
-| `BOT_GEMINI_MODEL`      | `gemini-flash-latest`   | Gemini model name (rolling-latest alias) |
+| `BOT_GEMINI_MODEL`      | `gemini-4-neon`   | Gemini model name (rolling-latest alias) |
 
 ## PostgreSQL Settings
 | Variable              | Default               | Description       |
@@ -256,6 +256,7 @@ All AI commands are channel-only (they cannot be invoked in DMs).
 | `gw2 account`                 | Display your GW2 account information      |
 | `gw2 characters`              | Display your GW2 characters information   |
 | `gw2 daily [weekly, special]` | Wizard's Vault objectives and progress    |
+| `gw2 fractals`                | Fractal dailies, weeklies and levels done |
 | `gw2 session`                 | Display your last game session data       |
 | `gw2 worlds na`               | List all NA worlds with WvW tier          |
 | `gw2 worlds eu`               | List all EU worlds with WvW tier          |

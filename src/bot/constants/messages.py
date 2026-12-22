@@ -10,6 +10,8 @@ class Bot:
     CLOSING = "Closing bot..."
     LOGIN_FAILED = "Bot login failed"
     INIT_PREFIX_FAILED = "Failed to get prefix from database, using default"
+    INIT_GAME_FAILED = "Failed to get game from database, using default"
+    INIT_DESCRIPTION_FAILED = "Failed to get description from database, using default"
     LOAD_SETTINGS_FAILED = "Failed to load settings"
     LOAD_COGS_FAILED = "Failed to load cogs"
     LOADED_ALL_COGS_SUCCESS = "Successfully loaded all cogs"

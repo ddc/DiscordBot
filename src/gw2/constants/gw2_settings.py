@@ -22,6 +22,7 @@ class Gw2Settings(BaseSettings):
     characters_cooldown: int | None = Field(default=20)
     config_cooldown: int | None = Field(default=20)
     daily_cooldown: int | None = Field(default=20)
+    fractals_cooldown: int | None = Field(default=20)
     misc_cooldown: int | None = Field(default=20)
     session_cooldown: int | None = Field(default=60)
     worlds_cooldown: int | None = Field(default=20)

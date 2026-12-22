@@ -27,11 +27,12 @@ class Utils:
 class Key:
     NO_API_KEY = "You dont have an API key registered.\n"
     INVALID_KEY_HELP = "This API Key is INVALID or no longer exists in gw2 api database.\n"
-    NO_ACCOUNT_PERMISSION = (
-        "Your API key doesnt have permission to access your gw2 account.\nPlease add one key with account permission."
-    )
     ALREADY_IN_USE = "That API key is already in use by someone else."
     REMOVED_SUCCESSFULLY = "Your GW2 API Key has been deleted successfully."
+
+    @staticmethod
+    def need_permission(*names: str) -> str:
+        return f"Need {', '.join(names)} permission{'s' if len(names) > 1 else ''}"
 
     @staticmethod
     def add_info_help(prefix: str) -> str:
@@ -74,6 +75,15 @@ class Daily:
         return f"Wizard's Vault {period.title()} Objectives"
 
 
+class Fractals:
+    TITLE = "Fractals"
+    TODAY = "Today's Fractals"
+    RECOMMENDED = "Recommended Levels"
+    WEEKLY = "Weekly"
+    HIGHEST_LEVEL = "Highest Fractal Level"
+    LEVELS_COMPLETED = "Fractal Levels Completed"
+
+
 class Misc:
     LONG_SEARCH = "Search too long"
     WIKI_SEARCH_RESULTS = "Wiki Search Results"
@@ -88,10 +98,8 @@ class Misc:
 
 class Session:
     TITLE = "GW2 Last Session"
-    MISSING_PERMISSIONS_TITLE = "To use this command your API key needs to have the following permissions"
-    ADD_RIGHT_API_KEY_PERMISSIONS = (
-        "Please add another API key with permissions that are MISSING if you want to use this command."
-    )
+    WVW_STATS = "WvW stats"
+    WALLET = "Wallet"
     BOT_STILL_UPDATING = "Bot still updating your stats!"
     END_PROCESSING = (
         "Your session is still being processed.\n"

@@ -41,7 +41,7 @@ class TestBotSettings:
             "BOT_OPENAI_API_KEY": "test_api_key",
             "BOT_BG_ACTIVITY_TIMER": "300",
             "BOT_ALLOWED_DM_COMMANDS": "owner, test",
-            "BOT_BOT_REACTION_WORDS": "test, words",
+            "BOT_REACTION_WORDS": "test, words",
             "BOT_EMBED_COLOR": "blue",
             "BOT_EMBED_OWNER_COLOR": "red",
             "BOT_EXCLUSIVE_USERS": "user1, user2",
@@ -64,7 +64,7 @@ class TestBotSettings:
 
             assert settings.bg_activity_timer == 300
             assert settings.allowed_dm_commands == "owner, test"
-            assert settings.bot_reaction_words == "test, words"
+            assert settings.reaction_words == "test, words"
             assert settings.embed_color == "blue"
             assert settings.embed_owner_color == "red"
             assert settings.exclusive_users == "user1, user2"

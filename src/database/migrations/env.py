@@ -1,3 +1,4 @@
+import logging
 from alembic import context
 from alembic.script import ScriptDirectory
 from ddcdatabases import get_postgresql_settings
@@ -47,6 +48,16 @@ _ensure_database_exists()
 
 # set_main_option uses %-interpolation, so escape any % in the password
 config.set_main_option("sqlalchemy.url", _build_url(_postgres_settings.database).replace("%", "%%"))
+logging.getLogger("alembic.env").info(
+    "target: %s://%s@%s:%s/%s schema=%s sslmode=%s",
+    _postgres_settings.sync_driver,
+    _postgres_settings.user,
+    _postgres_settings.host,
+    _postgres_settings.port,
+    _postgres_settings.database,
+    _postgres_settings.schema,
+    _postgres_settings.ssl_mode,
+)
 
 _schemas = {s.strip() for s in (_postgres_settings.schema or "public").split(",")}
 

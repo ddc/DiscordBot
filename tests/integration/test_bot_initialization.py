@@ -4,7 +4,8 @@ from aiohttp import ClientSession
 from src.bot.constants import variables
 from src.bot.discord_bot import Bot
 from src.database.dal.bot.bot_configs_dal import BotConfigsDal
-lazy from src.__main__ import _get_command_prefix
+from types import SimpleNamespace
+lazy from src.__main__ import _create_bot_activity, _get_bot_description, _get_command_prefix, _get_saved_game
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -21,6 +22,19 @@ async def test_get_command_prefix_after_update(db_session, log):
     await dal.update_bot_prefix("?")
     prefix = await _get_command_prefix(db_session, log)
     assert prefix == "?"
+
+
+async def test_saved_game_survives_restart(db_session, log, monkeypatch):
+    monkeypatch.setattr("src.__main__.get_bot_settings", lambda: SimpleNamespace(exclusive_users=""))
+    await BotConfigsDal(db_session, log).update_bot_game("testGame")
+    activity = _create_bot_activity("!", await _get_saved_game(db_session, log))
+    assert activity.name == "testGame | !help"
+
+
+async def test_saved_description_survives_restart(db_session, log):
+    assert await _get_bot_description(db_session, log) == variables.DESCRIPTION
+    await BotConfigsDal(db_session, log).update_bot_description("My bot")
+    assert await _get_bot_description(db_session, log) == "My bot"
 
 
 async def test_bot_init_with_real_session(db_session, log):

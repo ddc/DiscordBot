@@ -15,6 +15,7 @@ class BotConfigs(BotBase):
     author_id: Mapped[int] = mapped_column(BigInteger, server_default=variables.AUTHOR_ID)
     url: Mapped[str] = mapped_column(server_default=variables.BOT_WEBPAGE_URL)
     description: Mapped[str] = mapped_column(server_default=variables.DESCRIPTION)
+    game: Mapped[str | None] = mapped_column()
 
 
 class Servers(BotBase):

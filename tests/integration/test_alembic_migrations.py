@@ -123,7 +123,7 @@ async def test_alembic_version_at_head(db_session):
         text("SELECT version_num FROM alembic_version"),
     )
     assert len(rows) == 1
-    assert rows[0]["version_num"] == "0011"
+    assert rows[0]["version_num"] == "0012"
 
 
 async def test_bot_configs_columns(db_session):
@@ -143,6 +143,7 @@ async def test_bot_configs_columns(db_session):
     assert "description" in cols
     assert "updated_at" in cols
     assert "created_at" in cols
+    assert cols["game"]["is_nullable"] == "YES"
     assert cols["prefix"]["data_type"] == "character"
     assert cols["id"]["data_type"] == "uuid"
     assert cols["id"]["is_nullable"] == "NO"

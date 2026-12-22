@@ -134,6 +134,7 @@ class Owner(commands.Cog):
 
                 activity = discord.Game(name=new_activity_desc)
                 status = discord.Status.online
+                self.bot.activity = activity
                 await self.bot.change_presence(status=status, activity=activity)
 
     def _create_owner_embed(self, description: str) -> discord.Embed:

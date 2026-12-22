@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from discord.ext import commands
 from enum import Enum
 from src.bot.discord_bot import Bot
-from src.bot.tools import bot_utils
+from src.bot.tools import bot_utils, chat_formatting
 
 
 class TimeObject:
@@ -105,6 +105,48 @@ async def send_msg(ctx: commands.Context, description: str, dm: bool = False) ->
     color = ctx.bot.settings["gw2"]["EmbedColor"]
     embed = discord.Embed(color=color, description=description)
     await bot_utils.send_embed(ctx, embed, dm)
+
+
+def get_missing_permissions(key_permissions: str, *required: str) -> list[str]:
+    """Return the required permissions that the API key does not have."""
+    granted = parse_permissions(key_permissions)
+    return [name for name in required if name not in granted]
+
+
+def parse_permissions(key_permissions: str) -> set[str]:
+    """Split the stored comma-separated API key permissions."""
+    return {name.strip() for name in str(key_permissions).split(",")}
+
+
+def need_permission(*names: str) -> str:
+    """Format the missing permission message shown inside an embed."""
+    return chat_formatting.inline(gw2_messages.Key.need_permission(*names))
+
+
+async def send_missing_permissions(ctx: commands.Context, title: str, missing: list[str]) -> None:
+    """Send the command output with only the missing permission message below its title."""
+    embed = discord.Embed(
+        title=title, description=need_permission(*missing), color=ctx.bot.settings["gw2"]["EmbedColor"]
+    )
+    embed.set_author(name=ctx.message.author.display_name, icon_url=ctx.message.author.display_avatar.url)
+    await bot_utils.send_embed(ctx, embed)
+
+
+def get_completed_fractal_levels(user_achievements: list[dict]) -> list[int]:
+    """Return every fractal level the account has completed."""
+    progress = {ach["id"]: ach for ach in user_achievements}
+    size = gw2_variables.FRACTAL_TIER_SIZE
+    levels = []
+    for tier, achievement_id in enumerate(gw2_variables.FRACTAL_TIER_ACHIEVEMENT_IDS):
+        user_progress = progress.get(achievement_id, {})
+        bits = range(size) if user_progress.get("done") else sorted(user_progress.get("bits", []))
+        levels.extend(tier * size + bit + 1 for bit in bits)
+    return levels
+
+
+def format_fractal_levels(levels: list[int]) -> str:
+    """Format fractal levels as a comma-separated list."""
+    return chat_formatting.inline(", ".join(map(str, levels)) or "None")
 
 
 async def insert_gw2_server_configs(bot: Bot, server: discord.Guild) -> None:
