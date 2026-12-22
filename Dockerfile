@@ -46,25 +46,16 @@ ENV LOG_DIRECTORY="${LOG_DIRECTORY}" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONFAULTHANDLER=1 \
     PYTHONHASHSEED=random \
-    UV_SYSTEM_PYTHON=1 \
-    UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy \
-    UV_NO_CACHE=1 \
-    UV_CACHE_DIR=/tmp/uv-cache \
     PYTHONPATH="$PYTHONPATH:/app/src"
 
 WORKDIR ${WORKDIR}
 
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 COPY --from=builder --chown=65534:65534 ${WORKDIR}/.venv ${WORKDIR}/.venv
 COPY --chmod=555 alembic.ini ${WORKDIR}
 COPY --chmod=555 src ${WORKDIR}/src
-COPY --chmod=555 tests ${WORKDIR}/tests
 COPY --chmod=555 pyproject.toml ${WORKDIR}
-COPY --chmod=555 uv.lock ${WORKDIR}
-COPY --chmod=555 .env ${WORKDIR}
 
 RUN set -ex && \
     ${WORKDIR}/.venv/bin/python -c "import discord, sqlalchemy, psycopg, asyncpg; print('venv OK')" && \
