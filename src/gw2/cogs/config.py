@@ -1,5 +1,6 @@
 import discord
 from discord.ext import commands
+from src.bot.discord_bot import Bot
 from src.bot.tools import bot_utils, chat_formatting
 from src.bot.tools.checks import Checks
 from src.database.dal.gw2.gw2_configs_dal import Gw2ConfigsDal
@@ -74,7 +75,7 @@ async def config_list(ctx):
         name=ctx.author.display_name,
         icon_url=ctx.author.avatar.url if ctx.author.avatar else ctx.author.default_avatar.url,
     )
-    await ctx.send(embed=notification_embed)
+    await ctx.send(embed=bot_utils.inline_embed(notification_embed))
 
 
 @config.command(name="session")
@@ -109,7 +110,7 @@ async def config_session(ctx, subcommand_passed: str):
 class GW2ConfigView(discord.ui.View):
     """Interactive view for GW2 configuration settings with clickable buttons."""
 
-    def __init__(self, ctx: commands.Context, server_config: dict):
+    def __init__(self, ctx: commands.Context[Bot], server_config: dict):
         super().__init__(timeout=300)  # 5 minutes timeout
         self.ctx = ctx
         self.server_config = server_config

@@ -1,6 +1,7 @@
 import discord
 import itertools
 from discord.ext import commands
+from src.bot.tools import bot_utils
 
 
 class HelpPaginatorView(discord.ui.View):
@@ -142,7 +143,7 @@ class CustomHelpCommand(commands.DefaultHelpCommand):
                     else self.context.author.default_avatar.url
                 ),
             )
-            await self.context.send(embed=notification_embed)
+            await self.context.send(embed=bot_utils.inline_embed(notification_embed))
         else:
             # Send pages to channel or DM
             await self._send_pages_to_destination(destination)

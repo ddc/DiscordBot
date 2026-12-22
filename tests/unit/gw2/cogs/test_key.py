@@ -827,7 +827,7 @@ class TestInteractionHelpers:
         interaction.followup.send.assert_awaited_once()
         kwargs = interaction.followup.send.call_args[1]
         assert isinstance(kwargs["embed"], discord.Embed)
-        assert kwargs["embed"].description == "yay"
+        assert kwargs["embed"].description == "`yay`"
         assert kwargs["ephemeral"] is True
 
     @pytest.mark.asyncio

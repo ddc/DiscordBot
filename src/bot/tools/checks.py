@@ -2,6 +2,7 @@ from collections.abc import Callable
 from discord.ext import commands
 from src.bot.tools import bot_utils
 from typing import Any
+lazy from src.bot.discord_bot import Bot
 
 
 class Checks:
@@ -18,7 +19,7 @@ class Checks:
             commands.CheckFailure: When the user is not an administrator
         """
 
-        def predicate(ctx: commands.Context) -> bool:
+        def predicate(ctx: commands.Context[Bot]) -> bool:
             if bot_utils.is_member_admin(ctx.message.author):
                 return True
             raise commands.CheckFailure(message="User is not an administrator")
@@ -36,7 +37,7 @@ class Checks:
             commands.CheckFailure: When the user is not the bot owner
         """
 
-        def predicate(ctx: commands.Context) -> bool:
+        def predicate(ctx: commands.Context[Bot]) -> bool:
             if bot_utils.is_bot_owner(ctx, ctx.message.author):
                 return True
             raise commands.CheckFailure(message="User is not the bot owner")

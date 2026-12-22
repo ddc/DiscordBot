@@ -17,7 +17,7 @@ def _get_user_id(ctx_or_interaction):
 async def _send_success(ctx_or_interaction, msg, color):
     if isinstance(ctx_or_interaction, discord.Interaction):
         embed = discord.Embed(description=msg, color=color)
-        await ctx_or_interaction.followup.send(embed=embed, ephemeral=True)
+        await ctx_or_interaction.followup.send(embed=bot_utils.inline_embed(embed), ephemeral=True)
     else:
         await bot_utils.send_msg(ctx_or_interaction, msg, True, color)
 
@@ -29,7 +29,7 @@ async def _send_error(ctx_or_interaction, msg):
             description=chat_formatting.error(msg),
             color=discord.Color.red(),
         )
-        await ctx_or_interaction.followup.send(embed=embed, ephemeral=True)
+        await ctx_or_interaction.followup.send(embed=bot_utils.inline_embed(embed), ephemeral=True)
     else:
         await bot_utils.send_error_msg(ctx_or_interaction, msg, True)
 
@@ -252,14 +252,14 @@ async def add(ctx, api_key: str = None):
             ),
             color=ctx.bot.settings["gw2"]["EmbedColor"],
         )
-        message = await ctx.author.send(embed=embed, view=view)
+        message = await ctx.author.send(embed=bot_utils.inline_embed(embed), view=view)
         view.message = message
         if not bot_utils.is_private_message(ctx):
             notification = discord.Embed(
                 description="\U0001f4ec Secure API key input sent to your DM",
                 color=discord.Color.green(),
             )
-            await ctx.send(embed=notification)
+            await ctx.send(embed=bot_utils.inline_embed(notification))
         return
 
     await bot_utils.delete_message(ctx, warning=True)
@@ -289,14 +289,14 @@ async def update(ctx, api_key: str = None):
             ),
             color=ctx.bot.settings["gw2"]["EmbedColor"],
         )
-        message = await ctx.author.send(embed=embed, view=view)
+        message = await ctx.author.send(embed=bot_utils.inline_embed(embed), view=view)
         view.message = message
         if not bot_utils.is_private_message(ctx):
             notification = discord.Embed(
                 description="\U0001f4ec Secure API key input sent to your DM",
                 color=discord.Color.green(),
             )
-            await ctx.send(embed=notification)
+            await ctx.send(embed=bot_utils.inline_embed(notification))
         return
 
     await bot_utils.delete_message(ctx, warning=True)

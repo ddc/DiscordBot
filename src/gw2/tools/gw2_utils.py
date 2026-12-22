@@ -87,7 +87,7 @@ class Gw2Servers(Enum):
 
 
 async def send_progress_embed(
-    ctx: commands.Context, message: str = "Please wait, I'm fetching data from GW2 API... (this may take a moment)"
+    ctx: commands.Context[Bot], message: str = "Please wait, I'm fetching data from GW2 API... (this may take a moment)"
 ) -> discord.Message:
     """Send a progress embed that can be deleted when the operation completes.
 
@@ -100,7 +100,7 @@ async def send_progress_embed(
     return await bot_utils.send_with_retry(ctx, ctx.send, embed=embed)
 
 
-async def send_msg(ctx: commands.Context, description: str, dm: bool = False) -> None:
+async def send_msg(ctx: commands.Context[Bot], description: str, dm: bool = False) -> None:
     """Send a GW2-themed embed message."""
     color = ctx.bot.settings["gw2"]["EmbedColor"]
     embed = discord.Embed(color=color, description=description)
@@ -123,7 +123,7 @@ def need_permission(*names: str) -> str:
     return chat_formatting.inline(gw2_messages.Key.need_permission(*names))
 
 
-async def send_missing_permissions(ctx: commands.Context, title: str, missing: list[str]) -> None:
+async def send_missing_permissions(ctx: commands.Context[Bot], title: str, missing: list[str]) -> None:
     """Send the command output with only the missing permission message below its title."""
     embed = discord.Embed(
         title=title, description=need_permission(*missing), color=ctx.bot.settings["gw2"]["EmbedColor"]
@@ -157,7 +157,9 @@ async def insert_gw2_server_configs(bot: Bot, server: discord.Guild) -> None:
         await gw2_configs_dal.insert_gw2_server_configs(server.id)
 
 
-async def calculate_user_achiev_points(ctx: commands.Context, api_req_acc_achiev: list[dict], api_req_acc: dict) -> int:
+async def calculate_user_achiev_points(
+    ctx: commands.Context[Bot], api_req_acc_achiev: list[dict], api_req_acc: dict
+) -> int:
     """Calculate total achievement points for a user."""
     gw2_api = Gw2Client(ctx.bot)
     total = api_req_acc["daily_ap"] + api_req_acc["monthly_ap"]
@@ -282,7 +284,7 @@ async def _fetch_legacy_world_names(bot: Bot, legacy_ids: list[int]) -> dict[int
     return {world["id"]: world["name"] for world in results or []}
 
 
-async def get_world_name_population(ctx: commands.Context, world_ids: str) -> list[str] | None:
+async def get_world_name_population(ctx: commands.Context[Bot], world_ids: str) -> list[str] | None:
     """Get world names and population data.
 
     Handles both legacy world IDs (1xxx/2xxx) via /v2/worlds API and
@@ -323,7 +325,7 @@ async def get_world_name(bot: Bot, world_ids: str) -> str | None:
         return None
 
 
-async def delete_api_key(ctx: commands.Context, message: bool = False) -> None:
+async def delete_api_key(ctx: commands.Context[Bot], message: bool = False) -> None:
     """Delete message containing API key for privacy."""
     if not isinstance(ctx.channel, discord.DMChannel):
         try:
@@ -334,7 +336,7 @@ async def delete_api_key(ctx: commands.Context, message: bool = False) -> None:
             await bot_utils.send_error_msg(ctx, gw2_messages.Utils.KEY_MESSAGE_REMOVED_DENIED)
 
 
-def is_private_message(ctx: commands.Context) -> bool:
+def is_private_message(ctx: commands.Context[Bot]) -> bool:
     """Check if the context is a private message."""
     return isinstance(ctx.channel, discord.DMChannel)
 
@@ -840,7 +842,7 @@ def convert_timedelta_to_obj(time_delta: timedelta) -> TimeObject:
     return obj
 
 
-async def get_worlds_ids(ctx: commands.Context) -> tuple[bool, list[dict] | None]:
+async def get_worlds_ids(ctx: commands.Context[Bot]) -> tuple[bool, list[dict] | None]:
     """Get all world IDs from the GW2 API.
 
     Returns:

@@ -9,14 +9,14 @@ from src.gw2.constants import gw2_messages
 class ErrorContext:
     """Container for error context information."""
 
-    def __init__(self, ctx: commands.Context, error: Exception):
+    def __init__(self, ctx: commands.Context[Bot], error: Exception):
         self.ctx = ctx
         self.error = error
         self.command = self._build_command_string(ctx)
         self.error_msg = ""
         self.bad_argument = None
 
-    def _build_command_string(self, ctx: commands.Context) -> str:
+    def _build_command_string(self, ctx: commands.Context[Bot]) -> str:
         """Build the full command string including subcommands."""
         if ctx.command is None:
             # For non-existent commands, extract from message content
@@ -128,7 +128,7 @@ class Errors(commands.Cog):
         self.message_builder = ErrorMessageBuilder()
 
         @bot.event
-        async def on_command_error(ctx: commands.Context, error: Exception) -> None:
+        async def on_command_error(ctx: commands.Context[Bot], error: Exception) -> None:
             """Handle command errors with appropriate responses."""
             context = ErrorContext(ctx, error)
             context.error_msg = self.message_builder.get_error_message(error)
@@ -152,7 +152,7 @@ class Errors(commands.Cog):
 
     @staticmethod
     async def _send_error_message(
-        ctx: commands.Context, error_msg: str, should_log: bool, original_error: Exception | None = None
+        ctx: commands.Context[Bot], error_msg: str, should_log: bool, original_error: Exception | None = None
     ) -> None:
         """Send an error message to user and optionally log it."""
         await bot_utils.send_error_msg(ctx, error_msg)

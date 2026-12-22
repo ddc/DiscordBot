@@ -779,7 +779,7 @@ class TestSendPaginatedEmbed:
         assert len(view.pages) == 2
         assert len(view.pages[0].fields) == 25
         assert len(view.pages[1].fields) == 5
-        assert view.pages[0].description == "Test desc"
+        assert view.pages[0].description == "`Test desc`"
         assert view.pages[0].author.name == "Author"
         assert view.pages[0].thumbnail.url == "https://example.com/thumb.png"
         assert "Page 1/2" in view.pages[0].footer.text
@@ -1206,3 +1206,43 @@ async def test_send_paginated_embed_keeps_existing_footer_text():
         await bot_utils.send_paginated_embed(ctx, embed)
     pages = mock_view.call_args[0][0]
     assert [p.footer.text for p in pages] == ["2024-01-01 UTC | Page 1/2", "2024-01-01 UTC | Page 2/2"]
+
+
+class TestInlineEmbed:
+    """Test inline_embed and the send functions that use it."""
+
+    @pytest.fixture
+    def mock_ctx(self):
+        ctx = MagicMock()
+        ctx.send = AsyncMock()
+        ctx.bot.settings = {"bot": {"EmbedColor": discord.Color.green()}}
+        ctx.message.author.display_name = "User"
+        ctx.message.author.display_avatar.url = "https://example.com/a.png"
+        return ctx
+
+    def test_formats_description_and_fields(self):
+        embed = discord.Embed(description="text")
+        embed.add_field(name="Name", value="value", inline=False)
+        embed.add_field(name="Empty", value="")
+
+        result = bot_utils.inline_embed(embed)
+
+        assert result is embed
+        assert embed.description == "`text`"
+        assert [(f.name, f.value, f.inline) for f in embed.fields] == [
+            ("Name", "`value`", False),
+            ("Empty", "", True),
+        ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("inline", "expected"), [(True, "`text`"), (False, "text")])
+    async def test_send_embed(self, mock_ctx, inline, expected):
+        await bot_utils.send_embed(mock_ctx, discord.Embed(description="text"), inline=inline)
+        assert mock_ctx.send.call_args.kwargs["embed"].description == expected
+
+    @pytest.mark.asyncio
+    async def test_send_msg_to_system_channel(self):
+        server = MagicMock()
+        server.system_channel.send = AsyncMock()
+        await bot_utils.send_msg_to_system_channel(MagicMock(), server, discord.Embed(description="joined"))
+        assert server.system_channel.send.call_args.kwargs["embed"].description == "`joined`"

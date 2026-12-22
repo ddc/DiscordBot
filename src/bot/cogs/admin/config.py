@@ -17,7 +17,7 @@ class Config(Admin):
 
 
 @Config.admin.group()
-async def config(ctx: commands.Context) -> commands.Command | None:
+async def config(ctx: commands.Context[Bot]) -> commands.Command | None:
     """Server configuration commands for managing bot behavior.
 
     Available subcommands:
@@ -35,7 +35,7 @@ async def config(ctx: commands.Context) -> commands.Command | None:
 
 @config.command(name="joinmessage")
 @commands.cooldown(1, CoolDowns.Config.value, commands.BucketType.user)
-async def config_join_message(ctx: commands.Context, *, status: str) -> None:
+async def config_join_message(ctx: commands.Context[Bot], *, status: str) -> None:
     """Toggle messages when users join the server.
 
     Usage:
@@ -59,7 +59,7 @@ async def config_join_message(ctx: commands.Context, *, status: str) -> None:
 
 @config.command(name="leavemessage")
 @commands.cooldown(1, CoolDowns.Config.value, commands.BucketType.user)
-async def config_leave_message(ctx: commands.Context, *, status: str) -> None:
+async def config_leave_message(ctx: commands.Context[Bot], *, status: str) -> None:
     """Toggle messages when users leave the server.
 
     Usage:
@@ -83,7 +83,7 @@ async def config_leave_message(ctx: commands.Context, *, status: str) -> None:
 
 @config.command(name="servermessage")
 @commands.cooldown(1, CoolDowns.Config.value, commands.BucketType.user)
-async def config_server_message(ctx: commands.Context, *, status: str) -> None:
+async def config_server_message(ctx: commands.Context[Bot], *, status: str) -> None:
     """Toggle messages when server settings are updated.
 
     Usage:
@@ -107,7 +107,7 @@ async def config_server_message(ctx: commands.Context, *, status: str) -> None:
 
 @config.command(name="membermessage")
 @commands.cooldown(1, CoolDowns.Config.value, commands.BucketType.user)
-async def config_member_message(ctx: commands.Context, *, status: str) -> None:
+async def config_member_message(ctx: commands.Context[Bot], *, status: str) -> None:
     """Toggle messages when members update their profiles.
 
     Usage:
@@ -131,7 +131,7 @@ async def config_member_message(ctx: commands.Context, *, status: str) -> None:
 
 @config.command(name="blockinvisible")
 @commands.cooldown(1, CoolDowns.Config.value, commands.BucketType.user)
-async def config_block_invis_members(ctx: commands.Context, *, status: str) -> None:
+async def config_block_invis_members(ctx: commands.Context[Bot], *, status: str) -> None:
     """Block messages from invisible members.
 
     Usage:
@@ -155,7 +155,7 @@ async def config_block_invis_members(ctx: commands.Context, *, status: str) -> N
 
 @config.command(name="botreactions")
 @commands.cooldown(1, CoolDowns.Config.value, commands.BucketType.user)
-async def config_bot_word_reactions(ctx: commands.Context, *, status: str) -> None:
+async def config_bot_word_reactions(ctx: commands.Context[Bot], *, status: str) -> None:
     """Toggle bot reactions to specific words from members.
 
     Usage:
@@ -179,7 +179,7 @@ async def config_bot_word_reactions(ctx: commands.Context, *, status: str) -> No
 
 @config.command(name="pfilter")
 @commands.cooldown(1, CoolDowns.Config.value, commands.BucketType.user)
-async def config_pfilter(ctx: commands.Context, *, subcommand_passed: str) -> None:
+async def config_pfilter(ctx: commands.Context[Bot], *, subcommand_passed: str) -> None:
     """Configure profanity filter for specific channels.
 
     Bot requires Manage Messages permission to delete offensive content.
@@ -252,7 +252,7 @@ async def config_pfilter(ctx: commands.Context, *, subcommand_passed: str) -> No
 
 @config.command(name="list")
 @commands.cooldown(1, CoolDowns.Config.value, commands.BucketType.user)
-async def config_list(ctx: commands.Context) -> None:
+async def config_list(ctx: commands.Context[Bot]) -> None:
     """Display all current bot configurations for this server.
 
     Usage:
@@ -337,7 +337,7 @@ async def config_list(ctx: commands.Context) -> None:
         name=ctx.author.display_name,
         icon_url=ctx.author.avatar.url if ctx.author.avatar else ctx.author.default_avatar.url,
     )
-    await ctx.send(embed=notification_embed)
+    await ctx.send(embed=bot_utils.inline_embed(notification_embed))
 
 
 def _get_switch_status(status: str) -> tuple[bool, discord.Color]:
@@ -364,7 +364,7 @@ def _get_switch_status(status: str) -> tuple[bool, discord.Color]:
 class ConfigView(discord.ui.View):
     """Interactive view for configuration settings with clickable buttons."""
 
-    def __init__(self, ctx: commands.Context, server_config: dict):
+    def __init__(self, ctx: commands.Context[Bot], server_config: dict):
         super().__init__(timeout=300)  # 5 minutes timeout
         self.ctx = ctx
         self.server_config = server_config

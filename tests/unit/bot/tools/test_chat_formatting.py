@@ -1,5 +1,6 @@
 """Comprehensive tests for chat formatting utilities."""
 
+import pytest
 from src.bot.tools import chat_formatting
 
 
@@ -301,3 +302,41 @@ class TestEdgeCases:
         whitespace_text = "  \n\t  Text with whitespace  \n\t  "
         result = chat_formatting.inline(whitespace_text)
         assert result == "`  \n\t  Text with whitespace  \n\t  `"
+
+
+class TestInlineLines:
+    """Test inline_lines."""
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("plain", "`plain`"),
+            ("one\n\ntwo", "`one`\n\n`two`"),
+            (":no_entry:\nfailed", ":no_entry:\n`failed`"),
+            ("Not found:\n`!foo`", "`Not found:`\n`!foo`"),
+            ("01 Jan 2020 10:30:45", "`01 Jan 2020 10:30:45`"),
+        ],
+    )
+    def test_plain_lines_become_inline(self, text, expected):
+        assert chat_formatting.inline_lines(text, 1024) == expected
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "",
+            "`done`",
+            "`one\ntwo\nthree`",
+            "```css\nON\n```",
+            "[link](https://example.com)",
+            "https://example.com",
+            "hi <@123>",
+            "in <#123>",
+            "<:emoji:123>",
+            "**bold**",
+        ],
+    )
+    def test_formatted_text_is_unchanged(self, text):
+        assert chat_formatting.inline_lines(text, 1024) == text
+
+    def test_text_that_would_not_fit_is_unchanged(self):
+        assert chat_formatting.inline_lines("a" * 1023, 1024) == "a" * 1023

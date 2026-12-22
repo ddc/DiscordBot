@@ -16,7 +16,7 @@ class Admin(commands.Cog):
 
     @commands.group(aliases=["mod"])
     @Checks.check_is_admin()
-    async def admin(self, ctx: commands.Context) -> commands.Command | None:
+    async def admin(self, ctx: commands.Context[Bot]) -> commands.Command | None:
         """Admin commands for bot administration.
 
         Available subcommands:
@@ -26,7 +26,7 @@ class Admin(commands.Cog):
 
     @admin.command(name="botgame")
     @commands.cooldown(1, CoolDowns.Admin.value, commands.BucketType.user)
-    async def botgame(self, ctx: commands.Context, *, game: str) -> None:
+    async def botgame(self, ctx: commands.Context[Bot], *, game: str) -> None:
         """Change the game that bot is playing.
 
         Updates the bot's activity status to show it's playing the specified game.
@@ -59,7 +59,7 @@ class Admin(commands.Cog):
         # Warn about background activity timer if enabled
         await self._warn_about_bg_activity_timer(ctx)
 
-    async def _warn_about_bg_activity_timer(self, ctx: commands.Context) -> None:
+    async def _warn_about_bg_activity_timer(self, ctx: commands.Context[Bot]) -> None:
         """Show warning if background activity timer will override the game status."""
         bg_activity_timer = self.bot.settings["bot"]["BGActivityTimer"]
         if bg_activity_timer and bg_activity_timer > 0:

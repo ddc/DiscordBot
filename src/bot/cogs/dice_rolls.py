@@ -17,7 +17,7 @@ class DiceRolls(commands.Cog):
 
     @commands.group()
     @commands.cooldown(1, CoolDowns.DiceRolls.value, commands.BucketType.user)
-    async def roll(self, ctx: commands.Context) -> commands.Command | None:
+    async def roll(self, ctx: commands.Context[Bot]) -> commands.Command | None:
         """Roll a die with specified size (defaults to 100).
 
         Usage:
@@ -64,7 +64,7 @@ class DiceRolls(commands.Cog):
         return None
 
     @roll.command(name="results")
-    async def roll_results(self, ctx: commands.Context) -> None:
+    async def roll_results(self, ctx: commands.Context[Bot]) -> None:
         """Display all dice rolls from the current server.
 
         Usage:
@@ -87,7 +87,7 @@ class DiceRolls(commands.Cog):
 
     @roll.command(name="reset")
     @Checks.check_is_admin()
-    async def roll_reset(self, ctx: commands.Context) -> None:
+    async def roll_reset(self, ctx: commands.Context[Bot]) -> None:
         """Delete all dice rolls from the server (admin only).
 
         Usage:
@@ -212,7 +212,7 @@ class DiceRolls(commands.Cog):
         return embed
 
     @staticmethod
-    def _create_results_embed(ctx: commands.Context, server_rolls: list[dict], dice_size: int) -> discord.Embed:
+    def _create_results_embed(ctx: commands.Context[Bot], server_rolls: list[dict], dice_size: int) -> discord.Embed:
         """Create embed for results display."""
         member_list = []
         rolls_list = []

@@ -86,3 +86,25 @@ class TestDockerSmoke:
         )
         assert result.returncode == 0, f"uv --version failed:\n{result.stderr}"
         assert "uv" in result.stdout, f"Unexpected uv output: {result.stdout}"
+
+
+class TestDockerFinalImage:
+    @pytest.mark.parametrize(
+        "command",
+        [
+            ["/app/.venv/bin/python", "-c", "import src.bot.discord_bot"],
+            ["/app/.venv/bin/alembic", "heads"],
+            ["sh", "-c", "! command -v uv"],
+        ],
+        ids=["bot_imports", "alembic_heads", "no_uv"],
+    )
+    def test_final_image(self, project_root, docker_build_final, command):
+        """The final image runs the bot code and alembic from the venv, without uv."""
+        env_file = project_root / ".env.example"
+        result = subprocess.run(
+            [_DOCKER, "run", "--rm", "--network", "none", "--env-file", str(env_file), docker_build_final, *command],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert result.returncode == 0, f"{command} failed:\n{result.stdout}{result.stderr}"

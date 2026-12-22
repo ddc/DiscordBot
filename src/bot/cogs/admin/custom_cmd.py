@@ -16,7 +16,7 @@ class CustomCommand(Admin):
 
 
 @CustomCommand.admin.group(aliases=["cc"])
-async def custom_command(ctx: commands.Context) -> commands.Command | None:
+async def custom_command(ctx: commands.Context[Bot]) -> commands.Command | None:
     """Manage server custom commands.
 
     Available subcommands:
@@ -31,7 +31,7 @@ async def custom_command(ctx: commands.Context) -> commands.Command | None:
 
 @custom_command.command(name="add")
 @commands.cooldown(1, CoolDowns.CustomCommand.value, commands.BucketType.user)
-async def add_custom_command(ctx: commands.Context, *, subcommand_passed: str) -> None:
+async def add_custom_command(ctx: commands.Context[Bot], *, subcommand_passed: str) -> None:
     """Add a new custom command to the server.
 
     The command name must be unique and not conflict with existing bot commands.
@@ -86,7 +86,7 @@ async def add_custom_command(ctx: commands.Context, *, subcommand_passed: str) -
 
 @custom_command.command(name="edit")
 @commands.cooldown(1, CoolDowns.CustomCommand.value, commands.BucketType.user)
-async def edit_custom_command(ctx: commands.Context, *, subcommand_passed: str) -> None:
+async def edit_custom_command(ctx: commands.Context[Bot], *, subcommand_passed: str) -> None:
     """Edit an existing custom command.
 
     Usage:
@@ -130,7 +130,7 @@ async def edit_custom_command(ctx: commands.Context, *, subcommand_passed: str) 
 
 @custom_command.command(name="remove")
 @commands.cooldown(1, CoolDowns.CustomCommand.value, commands.BucketType.user)
-async def remove_custom_command(ctx: commands.Context, cmd_name: str) -> None:
+async def remove_custom_command(ctx: commands.Context[Bot], cmd_name: str) -> None:
     """Remove a specific custom command.
 
     Usage:
@@ -160,7 +160,7 @@ async def remove_custom_command(ctx: commands.Context, cmd_name: str) -> None:
 
 @custom_command.command(name="removeall")
 @commands.cooldown(1, CoolDowns.CustomCommand.value, commands.BucketType.user)
-async def remove_all_custom_commands(ctx: commands.Context) -> None:
+async def remove_all_custom_commands(ctx: commands.Context[Bot]) -> None:
     """Remove all custom commands from the server.
 
     Usage:
@@ -182,7 +182,7 @@ async def remove_all_custom_commands(ctx: commands.Context) -> None:
 
 @custom_command.command(name="list")
 @commands.cooldown(1, CoolDowns.CustomCommand.value, commands.BucketType.user)
-async def list_custom_commands(ctx: commands.Context) -> None:
+async def list_custom_commands(ctx: commands.Context[Bot]) -> None:
     """Display all custom commands for this server.
 
     Usage:

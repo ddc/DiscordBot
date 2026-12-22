@@ -48,55 +48,55 @@ class AI(commands.Cog):
     @commands.command()
     @commands.guild_only()
     @commands.cooldown(1, CoolDowns.AI.value, commands.BucketType.user)
-    async def gpt(self, ctx: commands.Context, *, msg_text: str) -> None:
+    async def gpt(self, ctx: commands.Context[Bot], *, msg_text: str) -> None:
         await self._run_chat(ctx, msg_text, provider="openai", use_web=False)
 
     @commands.command()
     @commands.guild_only()
     @commands.cooldown(1, CoolDowns.AI.value, commands.BucketType.user)
-    async def gptweb(self, ctx: commands.Context, *, msg_text: str) -> None:
+    async def gptweb(self, ctx: commands.Context[Bot], *, msg_text: str) -> None:
         await self._run_chat(ctx, msg_text, provider="openai", use_web=True)
 
     @commands.command()
     @commands.guild_only()
     @commands.cooldown(1, CoolDowns.AI.value, commands.BucketType.user)
-    async def claude(self, ctx: commands.Context, *, msg_text: str) -> None:
+    async def claude(self, ctx: commands.Context[Bot], *, msg_text: str) -> None:
         await self._run_chat(ctx, msg_text, provider="anthropic", use_web=False)
 
     @commands.command()
     @commands.guild_only()
     @commands.cooldown(1, CoolDowns.AI.value, commands.BucketType.user)
-    async def claudeweb(self, ctx: commands.Context, *, msg_text: str) -> None:
+    async def claudeweb(self, ctx: commands.Context[Bot], *, msg_text: str) -> None:
         await self._run_chat(ctx, msg_text, provider="anthropic", use_web=True)
 
     @commands.command()
     @commands.guild_only()
     @commands.cooldown(1, CoolDowns.AI.value, commands.BucketType.user)
-    async def gemini(self, ctx: commands.Context, *, msg_text: str) -> None:
+    async def gemini(self, ctx: commands.Context[Bot], *, msg_text: str) -> None:
         await self._run_chat(ctx, msg_text, provider="gemini", use_web=False)
 
     @commands.command()
     @commands.guild_only()
     @commands.cooldown(1, CoolDowns.AI.value, commands.BucketType.user)
-    async def geminiweb(self, ctx: commands.Context, *, msg_text: str) -> None:
+    async def geminiweb(self, ctx: commands.Context[Bot], *, msg_text: str) -> None:
         await self._run_chat(ctx, msg_text, provider="gemini", use_web=True)
 
     @commands.command()
     @commands.guild_only()
     @commands.cooldown(1, CoolDowns.AI.value, commands.BucketType.user)
-    async def ai(self, ctx: commands.Context, *, msg_text: str) -> None:
+    async def ai(self, ctx: commands.Context[Bot], *, msg_text: str) -> None:
         await self._run_chat(ctx, msg_text, provider=self._default_provider(), use_web=False)
 
     @commands.command()
     @commands.guild_only()
     @commands.cooldown(1, CoolDowns.AI.value, commands.BucketType.user)
-    async def aiweb(self, ctx: commands.Context, *, msg_text: str) -> None:
+    async def aiweb(self, ctx: commands.Context[Bot], *, msg_text: str) -> None:
         await self._run_chat(ctx, msg_text, provider=self._default_provider(), use_web=True)
 
     def _default_provider(self) -> str:
         return variables.AI_MODEL_PROVIDERS[self._bot_settings.default_ai_model]
 
-    async def _run_chat(self, ctx: commands.Context, msg_text: str, provider: str, use_web: bool) -> None:
+    async def _run_chat(self, ctx: commands.Context[Bot], msg_text: str, provider: str, use_web: bool) -> None:
         progress_text = (
             "Please wait, I'm thinking and searching the web for an accurate answer..."
             if use_web
@@ -131,7 +131,7 @@ class AI(commands.Cog):
         model = self._model_for(provider)
         embeds = self._create_ai_embeds(ctx, description, color, elapsed, model)
         if len(embeds) == 1:
-            await bot_utils.send_embed(ctx, embeds[0], False)
+            await bot_utils.send_embed(ctx, embeds[0], False, inline=False)
         else:
             view = bot_utils.EmbedPaginatorView(embeds, ctx.author.id)
             await view.send_and_save(ctx)
@@ -259,7 +259,7 @@ class AI(commands.Cog):
 
     def _create_ai_embeds(
         self,
-        ctx: commands.Context,
+        ctx: commands.Context[Bot],
         description: str,
         color: discord.Color,
         elapsed: float | int = 0.0,
