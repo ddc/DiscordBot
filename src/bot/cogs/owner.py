@@ -18,7 +18,7 @@ class Owner(commands.Cog):
     @commands.group()
     @Checks.check_is_bot_owner()
     @commands.cooldown(1, CoolDowns.Owner.value, commands.BucketType.user)
-    async def owner(self, ctx: commands.Context) -> commands.Command | None:
+    async def owner(self, ctx: commands.Context[Bot]) -> commands.Command | None:
         """Bot owner commands for administrative tasks.
 
         Available subcommands:
@@ -29,7 +29,7 @@ class Owner(commands.Cog):
         return await bot_utils.invoke_subcommand(ctx, "owner")
 
     @owner.command(name="prefix")
-    async def owner_change_prefix(self, ctx: commands.Context, *, new_prefix: str) -> None:
+    async def owner_change_prefix(self, ctx: commands.Context[Bot], *, new_prefix: str) -> None:
         """Change the bot's command prefix.
 
         The prefix is used to trigger bot commands.
@@ -58,7 +58,7 @@ class Owner(commands.Cog):
         await bot_utils.send_embed(ctx, embed)
 
     @owner.command(name="botdescription")
-    async def owner_description(self, ctx: commands.Context, *, desc: str) -> None:
+    async def owner_description(self, ctx: commands.Context[Bot], *, desc: str) -> None:
         """Update the bot's description.
 
         This changes the description shown in the about command
@@ -79,7 +79,7 @@ class Owner(commands.Cog):
         await bot_utils.send_embed(ctx, embed)
 
     @owner.command(name="servers")
-    async def owner_servers(self, ctx: commands.Context) -> None:
+    async def owner_servers(self, ctx: commands.Context[Bot]) -> None:
         """Display all servers registered in the database.
 
         Shows a list of all Discord servers that the bot

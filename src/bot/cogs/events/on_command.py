@@ -13,7 +13,7 @@ class CommandLogger:
         """
         self.bot = bot
 
-    def log_command_execution(self, ctx: commands.Context) -> None:
+    def log_command_execution(self, ctx: commands.Context[Bot]) -> None:
         """Log command execution details.
 
         Args:
@@ -56,7 +56,7 @@ class OnCommand(commands.Cog):
         self.command_logger = CommandLogger(bot)
 
     @commands.Cog.listener()
-    async def on_command(self, ctx: commands.Context) -> None:
+    async def on_command(self, ctx: commands.Context[Bot]) -> None:
         """Handle command execution event.
 
         Called when a valid command gets executed successfully.

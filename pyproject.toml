@@ -1,6 +1,6 @@
 [project]
 name = "DiscordBot"
-version = "4.0.2"
+version = "4.0.3"
 description = "A simple Discord bot with multi-provider AI commands and server administration tools"
 urls.Repository = "https://github.com/ddc/DiscordBot"
 urls.Homepage = "https://ddc.github.io/DiscordBot"

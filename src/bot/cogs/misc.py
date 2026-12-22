@@ -21,7 +21,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def pepe(self, ctx: commands.Context) -> None:
+    async def pepe(self, ctx: commands.Context[Bot]) -> None:
         """Post a random Pepe image from the database.
 
         Usage:
@@ -36,7 +36,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def tts(self, ctx: commands.Context, *, tts_text: str) -> None:
+    async def tts(self, ctx: commands.Context[Bot], *, tts_text: str) -> None:
         """Generate and send text-to-speech audio file.
 
         Converts mentions and custom emojis to readable text format.
@@ -67,7 +67,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def echo(self, ctx: commands.Context, *, msg: str) -> None:
+    async def echo(self, ctx: commands.Context[Bot], *, msg: str) -> None:
         """Echo a message back to the channel.
 
         Usage:
@@ -78,7 +78,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def ping(self, ctx: commands.Context) -> None:
+    async def ping(self, ctx: commands.Context[Bot]) -> None:
         """Test bot latency and response time.
 
         Usage:
@@ -96,7 +96,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def lmgtfy(self, ctx: commands.Context, *, user_msg: str) -> None:
+    async def lmgtfy(self, ctx: commands.Context[Bot], *, user_msg: str) -> None:
         """Create a 'Let Me Google That For You' link.
 
         Usage:
@@ -109,7 +109,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def invites(self, ctx: commands.Context) -> None:
+    async def invites(self, ctx: commands.Context[Bot]) -> None:
         """List all active invite links for the current server.
 
         Usage:
@@ -136,7 +136,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def serverinfo(self, ctx: commands.Context) -> None:
+    async def serverinfo(self, ctx: commands.Context[Bot]) -> None:
         """Display comprehensive information about the current server.
 
         Usage:
@@ -170,7 +170,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def userinfo(self, ctx: commands.Context, *, member_str: str | None = None) -> None:
+    async def userinfo(self, ctx: commands.Context[Bot], *, member_str: str | None = None) -> None:
         """Display detailed information about a user.
 
         Usage:
@@ -206,7 +206,7 @@ class Misc(commands.Cog):
 
     @commands.command()
     @commands.cooldown(1, CoolDowns.Misc.value, commands.BucketType.user)
-    async def about(self, ctx: commands.Context) -> None:
+    async def about(self, ctx: commands.Context[Bot]) -> None:
         """Display comprehensive information about the bot.
 
         Usage:
@@ -239,7 +239,7 @@ class Misc(commands.Cog):
         self._add_about_fields(embed, dev_info_msg, bot_stats, games_included, ctx.prefix)
         await bot_utils.send_embed(ctx, embed)
 
-    def _process_tts_text(self, ctx: commands.Context, text: str) -> str:
+    def _process_tts_text(self, ctx: commands.Context[Bot], text: str) -> str:
         """Process TTS text to convert mentions and emojis to readable format."""
         if not self._has_special_tokens(text):
             return text
@@ -256,7 +256,7 @@ class Misc(commands.Cog):
         """Check if text contains mentions or custom emojis."""
         return "<@!" in text or "<:" in text
 
-    def _process_word(self, ctx: commands.Context, word: str) -> str:
+    def _process_word(self, ctx: commands.Context[Bot], word: str) -> str:
         """Process a single word for mentions and emojis."""
         if self._is_user_mention(word):
             return self._process_user_mention(ctx, word)
@@ -276,7 +276,7 @@ class Misc(commands.Cog):
         return word.startswith("<:") and word.endswith(">") and ":" in word
 
     @staticmethod
-    def _process_user_mention(ctx: commands.Context, word: str) -> str:
+    def _process_user_mention(ctx: commands.Context[Bot], word: str) -> str:
         """Process user mention to readable format."""
         try:
             member_id = word.strip("<@!>")

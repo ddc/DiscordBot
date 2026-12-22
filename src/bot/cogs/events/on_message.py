@@ -10,7 +10,7 @@ from src.database.dal.bot.servers_dal import ServersDal
 class MessageContext:
     """Container for message processing context."""
 
-    def __init__(self, ctx: commands.Context, is_command: bool):
+    def __init__(self, ctx: commands.Context[Bot], is_command: bool):
         self.ctx = ctx
         self.is_command = is_command
         self.is_dm = isinstance(ctx.channel, discord.DMChannel)
@@ -31,12 +31,12 @@ class MessageValidator:
         return author.bot
 
     @staticmethod
-    def is_command(ctx: commands.Context) -> bool:
+    def is_command(ctx: commands.Context[Bot]) -> bool:
         """Check if the message is a command."""
         return ctx.prefix is not None
 
     @staticmethod
-    def is_member_invisible(ctx: commands.Context) -> bool:
+    def is_member_invisible(ctx: commands.Context[Bot]) -> bool:
         """Check if member status is offline/invisible."""
         return ctx.author.status == discord.Status.offline
 
@@ -55,7 +55,7 @@ class ProfanityFilter:
     def __init__(self, bot: Bot):
         self.bot = bot
 
-    async def check_and_censor(self, ctx: commands.Context) -> bool:
+    async def check_and_censor(self, ctx: commands.Context[Bot]) -> bool:
         """Check for profanity and censor if found. Returns True if censored."""
         user_msg = ctx.message.system_content
 
@@ -69,7 +69,7 @@ class ProfanityFilter:
             self._log_filter_error(ctx, user_msg, e)
             return True
 
-    async def _censor_message(self, ctx: commands.Context, user_msg: str) -> None:
+    async def _censor_message(self, ctx: commands.Context[Bot], user_msg: str) -> None:
         """Censor the message and send replacement."""
         censored_text = self.bot.profanity.censor(user_msg, "#")
         await bot_utils.delete_message(ctx)
@@ -80,13 +80,13 @@ class ProfanityFilter:
         embed.set_author(name=ctx.message.author.display_name, icon_url=ctx.message.author.display_avatar.url)
 
         try:
-            await ctx.message.channel.send(embed=embed)
+            await ctx.message.channel.send(embed=bot_utils.inline_embed(embed))
         except discord.HTTPException:
             await ctx.message.channel.send(f"{ctx.message.author.mention} {messages.Messages.MESSAGE_CENSURED}")
 
         self._log_censored_message(ctx, user_msg)
 
-    def _log_censored_message(self, ctx: commands.Context, user_msg: str) -> None:
+    def _log_censored_message(self, ctx: commands.Context[Bot], user_msg: str) -> None:
         """Log censored message details."""
         self.bot.log.info(
             f"(Server:{ctx.message.guild.name})"
@@ -95,7 +95,7 @@ class ProfanityFilter:
             f"(Message:{user_msg})"
         )
 
-    def _log_filter_error(self, ctx: commands.Context, user_msg: str, error: Exception) -> None:
+    def _log_filter_error(self, ctx: commands.Context[Bot], user_msg: str, error: Exception) -> None:
         """Log profanity filter error."""
         error_msg = f"Profanity filter is ON\nbut {messages.Config.BOT_MISSING_MANAGE_MESSAGES}"
         self.bot.log.info(
@@ -169,7 +169,7 @@ class ExclusiveUsersChecker:
     """Utility class for checking exclusive users permissions."""
 
     @staticmethod
-    async def check_exclusive_users(bot: Bot, ctx: commands.Context) -> bool:
+    async def check_exclusive_users(bot: Bot, ctx: commands.Context[Bot]) -> bool:
         """Check if user is in the exclusive users list."""
         exclusive_users = bot.settings["bot"]["ExclusiveUsers"]
 
@@ -194,14 +194,14 @@ class DMMessageHandler:
         self.bot = bot
         self.reaction_handler = CustomReactionHandler(bot)
 
-    async def process(self, ctx: commands.Context, is_command: bool) -> None:
+    async def process(self, ctx: commands.Context[Bot], is_command: bool) -> None:
         """Process DM message."""
         if not is_command:
             await self._handle_dm_non_command(ctx)
         else:
             await self._handle_dm_command(ctx)
 
-    async def _handle_dm_non_command(self, ctx: commands.Context) -> None:
+    async def _handle_dm_non_command(self, ctx: commands.Context[Bot]) -> None:
         """Handle non-command DM messages."""
         # Check for custom reactions first
         if await self.reaction_handler.check_and_react(ctx.message):
@@ -212,7 +212,7 @@ class DMMessageHandler:
         else:
             await self._send_dm_not_allowed(ctx)
 
-    async def _handle_dm_command(self, ctx: commands.Context) -> None:
+    async def _handle_dm_command(self, ctx: commands.Context[Bot]) -> None:
         """Handle command in DM."""
         if not await ExclusiveUsersChecker.check_exclusive_users(self.bot, ctx):
             return
@@ -230,7 +230,7 @@ class DMMessageHandler:
         else:
             await self._send_command_not_allowed(ctx, allowed_commands)
 
-    async def _send_owner_help(self, ctx: commands.Context) -> None:
+    async def _send_owner_help(self, ctx: commands.Context[Bot]) -> None:
         """Send help message to bot owner."""
         embed = discord.Embed(
             color=discord.Color.green(),
@@ -241,7 +241,7 @@ class DMMessageHandler:
         owner_command = self.bot.get_command("owner")
         await ctx.author.send(chat_formatting.box(owner_command.help))
 
-    async def _send_dm_not_allowed(self, ctx: commands.Context) -> None:
+    async def _send_dm_not_allowed(self, ctx: commands.Context[Bot]) -> None:
         """Send DM not allowed message."""
         embed = discord.Embed(
             color=discord.Color.red(),
@@ -249,7 +249,7 @@ class DMMessageHandler:
         )
         await ctx.message.author.send(embed=embed)
 
-    async def _send_no_dm_commands_allowed(self, ctx: commands.Context) -> None:
+    async def _send_no_dm_commands_allowed(self, ctx: commands.Context[Bot]) -> None:
         """Send no DM commands allowed message."""
         embed = discord.Embed(
             color=discord.Color.red(),
@@ -257,7 +257,7 @@ class DMMessageHandler:
         )
         await ctx.message.author.send(embed=embed)
 
-    async def _send_command_not_allowed(self, ctx: commands.Context, allowed_commands: list) -> None:
+    async def _send_command_not_allowed(self, ctx: commands.Context[Bot], allowed_commands: list) -> None:
         """Send command not allowed message with allowed commands list."""
         embed = discord.Embed(
             color=discord.Color.red(),
@@ -279,7 +279,7 @@ class ServerMessageHandler:
         self.profanity_filter = ProfanityFilter(bot)
         self.reaction_handler = CustomReactionHandler(bot)
 
-    async def process(self, ctx: commands.Context, is_command: bool) -> None:
+    async def process(self, ctx: commands.Context[Bot], is_command: bool) -> None:
         """Process server message."""
         # Get server configuration
         servers_dal = ServersDal(self.bot.db_session, self.bot.log)
@@ -301,7 +301,7 @@ class ServerMessageHandler:
         else:
             await self._handle_server_command(ctx)
 
-    async def _handle_invisible_member(self, ctx: commands.Context) -> None:
+    async def _handle_invisible_member(self, ctx: commands.Context[Bot]) -> None:
         """Handle message from invisible member."""
         await bot_utils.delete_message(ctx)
 
@@ -322,7 +322,7 @@ class ServerMessageHandler:
             except discord.HTTPException:
                 await ctx.send(f"{ctx.message.author.mention} {message_text}")
 
-    async def _handle_server_non_command(self, ctx: commands.Context, configs: dict) -> None:
+    async def _handle_server_non_command(self, ctx: commands.Context[Bot], configs: dict) -> None:
         """Handle non-command server messages."""
         # Check profanity filter
         if configs["profanity_filter"]:
@@ -333,7 +333,7 @@ class ServerMessageHandler:
         if configs["bot_word_reactions"]:
             await self.reaction_handler.check_and_react(ctx.message)
 
-    async def _handle_server_command(self, ctx: commands.Context) -> None:
+    async def _handle_server_command(self, ctx: commands.Context[Bot]) -> None:
         """Handle command in server."""
         # Check for double prefix (ignore)
         if MessageValidator.has_double_prefix(ctx.message):
@@ -350,7 +350,7 @@ class ServerMessageHandler:
         # Process regular bot commands
         await self.bot.process_commands(ctx.message)
 
-    async def _try_custom_command(self, ctx: commands.Context) -> bool:
+    async def _try_custom_command(self, ctx: commands.Context[Bot]) -> bool:
         """Try to execute custom command. Returns True if executed."""
         commands_dal = CustomCommandsDal(self.bot.db_session, self.bot.log)
         command_data = await commands_dal.get_command(ctx.guild.id, str(ctx.invoked_with))

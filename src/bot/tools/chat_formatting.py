@@ -1,3 +1,4 @@
+import re
 from typing import Final
 
 # Discord emoji constants
@@ -7,6 +8,8 @@ INFORMATION_SOURCE: Final[str] = ":grey_exclamation:"
 QUESTION_MARK: Final[str] = ":question:"
 SAD_FACE: Final[str] = ":frowning2:"
 ROBOT: Final[str] = ":robot:"
+
+_RICH_TEXT: Final[re.Pattern[str]] = re.compile(r"\*\*|~~|__|://|<(?:[@#/]|a?:|t:)|:[a-zA-Z]\w*:")
 
 
 def error_inline(text: str) -> str:
@@ -62,6 +65,17 @@ def box(text: str) -> str:
 def inline(text: str) -> str:
     """Make text inline code."""
     return f"`{text}`"
+
+
+def inline_lines(text: str, max_length: int) -> str:
+    """Make every plain line inline code, keeping links, mentions, emojis and formatted lines."""
+    lines = text.split("\n")
+    if "```" in text or any(line.count("`") % 2 for line in lines):
+        return text
+    result = "\n".join(
+        line if not line.strip() or "`" in line or _RICH_TEXT.search(line) else inline(line.strip()) for line in lines
+    )
+    return result if len(result) <= max_length else text
 
 
 def italics(text: str) -> str:

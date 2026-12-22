@@ -9,8 +9,12 @@ from src.bot.constants import messages, variables
 from src.bot.tools import chat_formatting
 from src.bot.tools.background_tasks import BackGroundTasks
 from src.database.dal.bot.servers_dal import ServersDal
+lazy from src.bot.discord_bot import Bot
 lazy from src.database.dal.bot.embed_pages_dal import EmbedPagesDal
 lazy from src.gw2.tools import gw2_utils
+
+MAX_DESCRIPTION_LENGTH = 4096
+MAX_FIELD_VALUE_LENGTH = 1024
 
 
 class Colors(Enum):
@@ -39,14 +43,14 @@ class Colors(Enum):
     greyple = discord.Color.greyple()
 
 
-async def insert_server(bot: commands.Bot, server: discord.Guild) -> None:
+async def insert_server(bot: Bot, server: discord.Guild) -> None:
     """Insert server information into database and initialize GW2 configs."""
     servers_dal = ServersDal(bot.db_session, bot.log)
     await servers_dal.insert_server(server.id, server.name)
     await gw2_utils.insert_gw2_server_configs(bot, server)
 
 
-def init_background_tasks(bot: commands.Bot) -> None:
+def init_background_tasks(bot: Bot) -> None:
     """Initialize bot background tasks if configured."""
     bg_activity_timer = bot.settings["bot"]["BGActivityTimer"]
     if bg_activity_timer and bg_activity_timer > 0:
@@ -88,6 +92,17 @@ def get_embed(ctx, description=None, color=None):
     return ebd
 
 
+def inline_embed(embed: discord.Embed) -> discord.Embed:
+    """Show the plain text of an embed's description and field values as inline code."""
+    if embed.description:
+        embed.description = chat_formatting.inline_lines(str(embed.description), MAX_DESCRIPTION_LENGTH)
+    for index, field in enumerate(embed.fields):
+        if field.value:
+            value = chat_formatting.inline_lines(field.value, MAX_FIELD_VALUE_LENGTH)
+            embed.set_field_at(index, name=field.name, value=value, inline=field.inline)
+    return embed
+
+
 async def send_msg(ctx, description=None, dm=False, color=None):
     embed = get_embed(ctx, description, color)
     await send_embed(ctx, embed, dm)
@@ -125,7 +140,9 @@ def _is_transient_discord_error(e: discord.HTTPException) -> bool:
 async def send_with_retry(ctx, send_method, *args, max_attempts: int = 3, base_delay: float = 1.0, **kwargs):
     """Call send_method(*args, **kwargs) and retry on transient Discord errors"""
     notified = False
-    for attempt in range(1, max_attempts + 1):
+    attempt = 0
+    while True:
+        attempt += 1
         try:
             return await send_method(*args, **kwargs)
         except discord.HTTPException as e:
@@ -138,9 +155,11 @@ async def send_with_retry(ctx, send_method, *args, max_attempts: int = 3, base_d
             if not notified:
                 try:
                     await ctx.send(
-                        embed=discord.Embed(
-                            description="⏳ Discord API is having issues — retrying...",
-                            color=discord.Color.orange(),
+                        embed=inline_embed(
+                            discord.Embed(
+                                description="⏳ Discord API is having issues — retrying...",
+                                color=discord.Color.orange(),
+                            )
                         )
                     )
                     notified = True
@@ -158,7 +177,7 @@ async def _send_embed_to_dm(ctx, embed) -> None:
             name=ctx.author.display_name,
             icon_url=ctx.author.avatar.url if ctx.author.avatar else ctx.author.default_avatar.url,
         )
-        await send_with_retry(ctx, ctx.send, embed=notification_embed)
+        await send_with_retry(ctx, ctx.send, embed=inline_embed(notification_embed))
     except discord.Forbidden, discord.HTTPException:
         # DM failed, fall back to sending in the channel
         await send_with_retry(ctx, ctx.send, embed=embed)
@@ -167,13 +186,16 @@ async def _send_embed_to_dm(ctx, embed) -> None:
 async def _notify_send_failure(ctx, message: str) -> None:
     """Best-effort error notice in the channel after a failed send."""
     try:
-        await ctx.send(embed=discord.Embed(description=chat_formatting.error(message), color=discord.Color.red()))
+        embed = discord.Embed(description=chat_formatting.error(message), color=discord.Color.red())
+        await ctx.send(embed=inline_embed(embed))
     except discord.Forbidden, discord.HTTPException:
         pass  # Can't send anything, nothing we can do
 
 
-async def send_embed(ctx, embed, dm=False):
+async def send_embed(ctx, embed, dm=False, inline=True):
     try:
+        if inline:
+            inline_embed(embed)
         if not embed.color:
             embed.color = ctx.bot.settings["bot"]["EmbedColor"]
         if not embed.author:
@@ -291,6 +313,7 @@ async def send_paginated_embed(ctx, embed: discord.Embed, max_fields: int = 25) 
         await send_embed(ctx, embed)
         return
 
+    inline_embed(embed)
     color = embed.color or ctx.bot.settings["bot"]["EmbedColor"]
     total_fields = len(embed.fields)
     pages = []
@@ -341,17 +364,17 @@ def is_member_admin(member: discord.Member | None) -> bool:
     return member is not None and hasattr(member, "guild_permissions") and member.guild_permissions.administrator
 
 
-def is_bot_owner(ctx: commands.Context, member: discord.Member) -> bool:
+def is_bot_owner(ctx: commands.Context[Bot], member: discord.Member) -> bool:
     """Check if a member is the bot owner."""
     return ctx.bot.owner_id == member.id
 
 
-def is_server_owner(ctx: commands.Context, member: discord.Member) -> bool:
+def is_server_owner(ctx: commands.Context[Bot], member: discord.Member) -> bool:
     """Check if a member is the server owner."""
     return member.id == ctx.guild.owner_id
 
 
-def is_private_message(ctx: commands.Context) -> bool:
+def is_private_message(ctx: commands.Context[Bot]) -> bool:
     """Check if the context is a private/DM message."""
     return isinstance(ctx.channel, discord.DMChannel)
 
@@ -377,7 +400,7 @@ def convert_str_to_datetime_short(date_str: str) -> datetime:
     return datetime.strptime(date_str, f"{variables.DATE_FORMATTER} {variables.TIME_FORMATTER}")
 
 
-def get_object_member_by_str(ctx: commands.Context, member_str: str) -> discord.Member | None:
+def get_object_member_by_str(ctx: commands.Context[Bot], member_str: str) -> discord.Member | None:
     """Find a guild member by name, display name, or nickname."""
     if is_private_message(ctx):
         return None
@@ -391,7 +414,7 @@ def get_object_member_by_str(ctx: commands.Context, member_str: str) -> discord.
     return None
 
 
-def get_user_by_id(bot: commands.Bot, user_id: int) -> discord.User | None:
+def get_user_by_id(bot: Bot, user_id: int) -> discord.User | None:
     """Get a user by their ID."""
     return bot.get_user(int(user_id))
 
@@ -404,6 +427,7 @@ def get_member_by_id(guild: discord.Guild, member_id: int) -> discord.Member | N
 async def send_msg_to_system_channel(log, server, embed, plain_msg=None):
     channel_to_send_msg = get_server_system_channel(server)
     if channel_to_send_msg:
+        inline_embed(embed)
         try:
             await channel_to_send_msg.send(embed=embed)
         except discord.HTTPException as e:
@@ -447,7 +471,7 @@ def get_color_settings(color: str) -> discord.Color | None:
     return None
 
 
-def get_bot_stats(bot: commands.Bot) -> dict[str, str | datetime]:
+def get_bot_stats(bot: Bot) -> dict[str, str | datetime]:
     """Get comprehensive bot statistics."""
     unique_users = sum(1 for user in bot.users if not user.bot)
     bot_users = sum(1 for user in bot.users if user.bot)
