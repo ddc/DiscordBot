@@ -11,7 +11,18 @@ class TestGW2CoolDowns:
 
     def test_cooldown_enum_values_exist(self):
         """Test that all expected cooldown values exist."""
-        expected_cooldowns = ["Account", "ApiKeys", "Characters", "Config", "Daily", "Misc", "Session", "Worlds", "Wvw"]
+        expected_cooldowns = [
+            "Account",
+            "ApiKeys",
+            "Characters",
+            "Config",
+            "Daily",
+            "Fractals",
+            "Misc",
+            "Session",
+            "Worlds",
+            "Wvw",
+        ]
 
         for cooldown_name in expected_cooldowns:
             assert hasattr(GW2CoolDowns, cooldown_name)
@@ -49,6 +60,7 @@ class TestGW2CoolDowns:
             assert GW2CoolDowns.Characters.value[0] == _gw2_settings.characters_cooldown
             assert GW2CoolDowns.Config.value[0] == _gw2_settings.config_cooldown
             assert GW2CoolDowns.Daily.value[0] == _gw2_settings.daily_cooldown
+            assert GW2CoolDowns.Fractals.value[0] == _gw2_settings.fractals_cooldown
             assert GW2CoolDowns.Misc.value[0] == _gw2_settings.misc_cooldown
             assert GW2CoolDowns.Session.value[0] == _gw2_settings.session_cooldown
             assert GW2CoolDowns.Worlds.value[0] == _gw2_settings.worlds_cooldown
@@ -96,5 +108,16 @@ class TestGW2CoolDowns:
             assert isinstance(cooldown.value, tuple)
             assert isinstance(cooldown.value[0], int)
 
-        expected_names = {"Account", "ApiKeys", "Characters", "Config", "Daily", "Misc", "Session", "Worlds", "Wvw"}
+        expected_names = {
+            "Account",
+            "ApiKeys",
+            "Characters",
+            "Config",
+            "Daily",
+            "Fractals",
+            "Misc",
+            "Session",
+            "Worlds",
+            "Wvw",
+        }
         assert cooldown_names == expected_names

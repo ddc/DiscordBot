@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------
 # Toolchain stage: base image with uv and system packages
 # ---------------------------------------------------------------------------
-FROM python:3.15.2-alpine3.24 AS python-base
+FROM python:3.15.3-alpine3.25 AS python-base
 
 LABEL Description="DiscordBot"
 
@@ -32,7 +32,7 @@ RUN set -ex && \
 # ---------------------------------------------------------------------------
 # Final stage: clean base image
 # ---------------------------------------------------------------------------
-FROM python:3.15.2-alpine3.24 AS final
+FROM python:3.15.3-alpine3.25 AS final
 
 LABEL Description="DiscordBot"
 

@@ -50,7 +50,7 @@ def scratch_database(monkeypatch):
 
 def test_upgrade_downgrade_upgrade_roundtrip(alembic_cfg, scratch_database):
     command.upgrade(alembic_cfg, "head")
-    assert _scalar(scratch_database, "SELECT version_num FROM alembic_version") == "0011"
+    assert _scalar(scratch_database, "SELECT version_num FROM alembic_version") == "0012"
 
     command.downgrade(alembic_cfg, "base")
     user_tables = _scalar(
@@ -69,7 +69,7 @@ def test_upgrade_downgrade_upgrade_roundtrip(alembic_cfg, scratch_database):
     )
 
     command.upgrade(alembic_cfg, "head")
-    assert _scalar(scratch_database, "SELECT version_num FROM alembic_version") == "0011"
+    assert _scalar(scratch_database, "SELECT version_num FROM alembic_version") == "0012"
     assert _scalar(scratch_database, "SELECT count(*) FROM bot_configs") == 1
 
 
@@ -79,7 +79,7 @@ def test_offline_sql_generation(alembic_cfg, scratch_database, capsys):
     assert "CREATE SCHEMA IF NOT EXISTS gw2" in sql
     assert "servers (" in sql
     assert "gw2.gw2_sessions (" in sql
-    assert "SET version_num='0011'" in sql
+    assert "SET version_num='0012'" in sql
 
 
 @pytest.fixture
@@ -98,9 +98,9 @@ def test_models_match_migrations(alembic_cfg, scratch_database):
 def test_new_revision_gets_next_sequential_id(alembic_cfg, scratch_database, revision_dir):
     command.upgrade(alembic_cfg, "head")
     script = command.revision(alembic_cfg, message="probe", autogenerate=True, version_path=str(revision_dir))
-    assert script.revision == "0012"
-    assert script.down_revision == "0011"
-    generated = next(revision_dir.glob("0012_*probe*.py")).read_text()
+    assert script.revision == "0013"
+    assert script.down_revision == "0012"
+    generated = next(revision_dir.glob("0013_*probe*.py")).read_text()
     assert "alembic_version" not in generated
 
 

@@ -1,11 +1,19 @@
 """Comprehensive tests for GW2 account cog."""
 
+import discord
 import pytest
 from src.gw2.cogs.account import GW2Account, account
-from src.gw2.constants import gw2_messages
+from src.gw2.constants import gw2_messages, gw2_variables
 from src.gw2.tools.gw2_exceptions import APIInvalidKey
 from unittest.mock import AsyncMock, MagicMock, patch
-lazy from src.gw2.cogs.account import _build_base_embed, _fetch_guild_info_standalone, _resolve_server, setup
+lazy from src.gw2.cogs.account import (
+    _add_guild_fields,
+    _add_optional_fields,
+    _build_base_embed,
+    _fetch_guild_info_standalone,
+    _resolve_server,
+    setup,
+)
 lazy from src.gw2.cogs.gw2 import GuildWars2
 
 
@@ -143,12 +151,12 @@ class TestAccountCommand:
                 mock_client_instance = mock_client.return_value
                 mock_client_instance.check_api_key = AsyncMock(return_value=sample_account_data)
 
-                with patch("src.gw2.cogs.account.bot_utils.send_error_msg") as mock_error:
+                with patch("src.gw2.tools.gw2_utils.bot_utils.send_embed") as mock_error:
                     await account(mock_ctx)
 
                     mock_error.assert_called_once()
                     error_msg = mock_error.call_args[0][1]
-                    assert gw2_messages.Key.NO_ACCOUNT_PERMISSION in error_msg
+                    assert error_msg.description == "`Need account permission`"
 
     @pytest.mark.asyncio
     async def test_account_command_successful_basic(
@@ -610,7 +618,8 @@ class TestAccountCommandFullPaths:
             embed = mock_send_embed.call_args[0][1]
             field_names = [f.name for f in embed.fields]
             assert "Characters" in field_names
-            assert "Fractal Level" in field_names
+            assert "Highest Fractal Level" in field_names
+            assert "Fractal Levels Completed" in field_names
             assert "Achievements Points" in field_names
             assert "WvW Rank" in field_names
             assert "PVP Rank" in field_names
@@ -663,7 +672,7 @@ class TestAccountCommandFullPaths:
     @pytest.mark.asyncio
     async def test_account_command_guild_handling(self, mock_ctx, sample_world_data):
         """Test account command with guilds in account data (lines 187-228)."""
-        api_key_data = [{"key": "test-api-key-12345", "permissions": "account"}]
+        api_key_data = [{"key": "test-api-key-12345", "permissions": "account,guilds"}]
         account_data_with_guilds = {
             "id": "account-id-123",
             "name": "TestUser.1234",
@@ -727,7 +736,7 @@ class TestAccountCommandFullPaths:
     @pytest.mark.asyncio
     async def test_account_command_guild_fetch_exception_skipped(self, mock_ctx, sample_world_data):
         """Test that guild fetch exceptions are skipped gracefully."""
-        api_key_data = [{"key": "test-api-key-12345", "permissions": "account"}]
+        api_key_data = [{"key": "test-api-key-12345", "permissions": "account,guilds"}]
         account_data_with_guilds = {
             "id": "account-id-123",
             "name": "TestUser.1234",
@@ -945,3 +954,75 @@ class TestAccountHelpers:
         assert "Moogooloo" in fields["WvW Team"]
         assert "Yes" in fields["Commander Tag"]
         assert "Guild Wars 2" in fields["Access"]
+
+
+class TestAccountSections:
+    """Test cases for unlocks, fractals and missing permission messages."""
+
+    @pytest.fixture
+    def ctx(self):
+        ctx = MagicMock()
+        ctx.bot.settings = {"gw2": {"EmbedColor": 0x00FF00}}
+        return ctx
+
+    @staticmethod
+    async def _fields(ctx, permissions, responses, acc=None):
+        async def call_api(uri, key=None):
+            response = responses[uri]
+            if isinstance(response, Exception):
+                raise response
+            return response
+
+        embed = discord.Embed()
+        gw2_api = MagicMock(call_api=AsyncMock(side_effect=call_api))
+        with patch("src.gw2.cogs.account.gw2_utils.calculate_user_achiev_points", new=AsyncMock(return_value=1)):
+            await _add_optional_fields(
+                ctx, gw2_api, "k", permissions, acc or {"fractal_level": 20}, embed, AsyncMock(), discord.Embed()
+            )
+        return {f.name: f.value for f in embed.fields}
+
+    @pytest.mark.asyncio
+    async def test_every_section_names_its_missing_permission(self, ctx):
+        fields = await self._fields(ctx, {"account"}, {})
+        assert fields == {
+            "Characters": "`Need characters permission`",
+            "Highest Fractal Level": "`Need progression permission`",
+            "Fractal Levels Completed": "`Need progression permission`",
+            "Achievements Points": "`Need progression permission`",
+            "WvW Rank": "`Need progression permission`",
+            "PVP Rank": "`Need pvp permission`",
+            "Unlocks": "`Need unlocks permission`",
+        }
+
+    @pytest.mark.asyncio
+    async def test_lists_only_completed_fractal_levels(self, ctx):
+        achievements = [{"id": 2965, "bits": [0, 4, 19], "current": 3, "max": 25, "done": False}]
+        fields = await self._fields(ctx, {"progression"}, {"account/achievements": achievements})
+        assert fields["Highest Fractal Level"] == "`20`"
+        assert fields["Fractal Levels Completed"] == "`1, 5, 20`"
+
+    @pytest.mark.asyncio
+    async def test_unlock_counts(self, ctx):
+        responses = {}
+        for _, owned, total in gw2_variables.ACCOUNT_UNLOCKS:
+            responses[owned] = [1, 2]
+            responses[total] = [1, 2, 3]
+        responses["account/skins"] = RuntimeError("down")
+        responses["minis"] = RuntimeError("down")
+        unlocks = (await self._fields(ctx, {"unlocks"}, responses))["Unlocks"]
+        assert "Skins: N/A" in unlocks
+        assert "Minis: 2\n" in unlocks
+        assert "Mount Skins: 2/3" in unlocks
+        assert unlocks.count("\n") == len(gw2_variables.ACCOUNT_UNLOCKS) - 1
+
+    @pytest.mark.asyncio
+    async def test_guild_leader_needs_guilds_permission(self, ctx):
+        embed = discord.Embed()
+        with patch(
+            "src.gw2.cogs.account._fetch_guild_info_standalone", new=AsyncMock(return_value=("[T] Guild", "g1"))
+        ):
+            await _add_guild_fields(
+                ctx, MagicMock(), "k", {"account"}, {"guilds": ["g1"]}, embed, AsyncMock(), discord.Embed()
+            )
+        assert embed.fields[-1].name == "Guild Leader"
+        assert embed.fields[-1].value == "`Need guilds permission`"

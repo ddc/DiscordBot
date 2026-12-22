@@ -47,9 +47,9 @@ async def characters(ctx):
             msg += gw2_messages.Key.more_info_help(ctx.prefix)
             return await bot_utils.send_error_msg(ctx, msg)
 
-        permissions = str(rs[0]["permissions"])
-        if "characters" not in permissions or "account" not in permissions:
-            return await bot_utils.send_error_msg(ctx, gw2_messages.Key.NO_ACCOUNT_PERMISSION, True)
+        missing = gw2_utils.get_missing_permissions(rs[0]["permissions"], "account", "characters")
+        if missing:
+            return await gw2_utils.send_missing_permissions(ctx, "Characters", missing)
 
         progress_msg = await gw2_utils.send_progress_embed(
             ctx, "Please wait, I'm fetching your character data... (this may take a moment)"

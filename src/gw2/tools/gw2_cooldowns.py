@@ -21,6 +21,7 @@ class GW2CoolDowns(Enum):
     Characters = (1 if variables.DEBUG else _gw2_settings.characters_cooldown, "characters")
     Config = (1 if variables.DEBUG else _gw2_settings.config_cooldown, "config")
     Daily = (1 if variables.DEBUG else _gw2_settings.daily_cooldown, "daily")
+    Fractals = (1 if variables.DEBUG else _gw2_settings.fractals_cooldown, "fractals")
     Misc = (1 if variables.DEBUG else _gw2_settings.misc_cooldown, "misc")
     Session = (1 if variables.DEBUG else _gw2_settings.session_cooldown, "session")
     Worlds = (1 if variables.DEBUG else _gw2_settings.worlds_cooldown, "worlds")

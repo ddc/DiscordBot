@@ -28,6 +28,14 @@ def mock_bot():
     return bot
 
 
+@pytest.fixture(autouse=True)
+def mock_configs_dal():
+    """Replace the bot configs DAL used by the Admin cog."""
+    with patch("src.bot.cogs.admin.admin.BotConfigsDal") as mock_dal_class:
+        mock_dal_class.return_value = AsyncMock()
+        yield mock_dal_class
+
+
 @pytest.fixture
 def admin_cog(mock_bot):
     """Create an Admin cog instance."""
@@ -101,6 +109,24 @@ class TestAdmin:
         assert messages.Admin.announce_playing(game) in embed.description
         assert embed.author.name == "TestBot"
         assert embed.author.icon_url == "https://example.com/bot_avatar.png"
+
+    @pytest.mark.asyncio
+    @patch("src.bot.cogs.admin.admin.bot_utils.send_embed")
+    async def test_botgame_saves_game(self, mock_send_embed, admin_cog, mock_ctx, mock_configs_dal):
+        """Test botgame stores the game name without the help suffix."""
+        await admin_cog.botgame.callback(admin_cog, mock_ctx, game="testGame")
+
+        mock_configs_dal.assert_called_once_with(admin_cog.bot.db_session, admin_cog.bot.log)
+        mock_configs_dal.return_value.update_bot_game.assert_awaited_once_with("testGame")
+
+    @pytest.mark.asyncio
+    @patch("src.bot.cogs.admin.admin.bot_utils.send_embed")
+    async def test_botgame_sets_reconnect_activity(self, mock_send_embed, admin_cog, mock_ctx):
+        """Test botgame updates the activity sent on a new gateway session."""
+        await admin_cog.botgame.callback(admin_cog, mock_ctx, game="testGame")
+
+        assert isinstance(admin_cog.bot.activity, discord.Game)
+        assert admin_cog.bot.activity.name == "testGame | !help"
 
     @pytest.mark.asyncio
     @patch("src.bot.cogs.admin.admin.bot_utils.send_embed")

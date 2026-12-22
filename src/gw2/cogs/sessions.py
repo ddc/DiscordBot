@@ -55,18 +55,19 @@ async def session(ctx):
     api_key = rs_api_key[0]["key"]
     gw2_server = rs_api_key[0]["server"]
 
-    permissions_error = _missing_permissions_msg(ctx, rs_api_key[0]["permissions"])
-    if permissions_error:
-        return await bot_utils.send_error_msg(ctx, permissions_error)
+    key_permissions = rs_api_key[0]["permissions"]
+    missing = gw2_utils.get_missing_permissions(key_permissions, "account", "progression", "wallet")
 
     gw2_session_dal = Gw2SessionsDal(ctx.bot.db_session, ctx.bot.log)
     rs_session = await gw2_session_dal.get_user_last_session(user_id)
     if not rs_session:
+        if missing:
+            return await gw2_utils.send_missing_permissions(ctx, gw2_messages.Session.TITLE, missing)
         return await bot_utils.send_error_msg(ctx, gw2_messages.Session.NO_SESSION_FOUND)
 
     is_playing = _is_user_playing_gw2(ctx)
     if rs_session[0]["end"] is None:
-        resolved = await _resolve_open_session(ctx, gw2_session_dal, rs_session, api_key, user_id, is_playing)
+        resolved = await _resolve_open_session(ctx, gw2_session_dal, rs_session, api_key, user_id, is_playing, missing)
         if resolved is None:
             return None  # a reply was already sent
         rs_session, rs_end, is_live_snapshot, progress_msg = resolved
@@ -98,6 +99,7 @@ async def session(ctx):
             ctx, rs_session[0]["acc_name"], gw2_server, rs_start, time_passed, is_live_snapshot
         )
         await _add_session_stat_fields(ctx, embed, api_key, user_id, rs_start, rs_end, is_live_snapshot)
+        _add_missing_permission_fields(embed, key_permissions)
 
         if not is_live_snapshot and is_playing:
             still_playing_msg = f"{ctx.message.author.mention}\n {gw2_messages.Session.USER_STILL_PLAYING}"
@@ -113,23 +115,20 @@ async def session(ctx):
     return None
 
 
-def _missing_permissions_msg(ctx, key_permissions) -> str | None:
-    """Return an error message when the key has none of the session permissions, else None."""
-    perms = {name: name in key_permissions for name in ("account", "characters", "progression", "wallet")}
-    if any(perms.values()):
-        return None
-
-    error_msg = f"{gw2_messages.Session.MISSING_PERMISSIONS_TITLE}:\n"
-    error_msg += "".join(f"- {name} is {'OK' if ok else 'MISSING'}\n" for name, ok in perms.items())
-    error_msg += (
-        f"{gw2_messages.Session.ADD_RIGHT_API_KEY_PERMISSIONS}\n"
-        f"{gw2_messages.Key.add_info_help(ctx.prefix)}"
-        f"{gw2_messages.Key.more_info_help(ctx.prefix)}"
+def _add_missing_permission_fields(embed: discord.Embed, key_permissions: str) -> None:
+    """Add a message to each session section that the API key cannot read."""
+    sections = (
+        ("characters", gw2_messages.Session.TIMES_YOU_DIED),
+        ("progression", gw2_messages.Session.WVW_STATS),
+        ("wallet", gw2_messages.Session.WALLET),
     )
-    return error_msg
+    granted = gw2_utils.parse_permissions(key_permissions)
+    for permission, name in sections:
+        if permission not in granted:
+            embed.add_field(name=name, value=gw2_utils.need_permission(permission), inline=False)
 
 
-async def _resolve_open_session(ctx, gw2_session_dal, rs_session, api_key, user_id, is_playing):
+async def _resolve_open_session(ctx, gw2_session_dal, rs_session, api_key, user_id, is_playing, missing=None):
     """Get end data for a session whose end hasn't been recorded yet.
 
     Returns (rs_session, rs_end, is_live_snapshot, progress_msg), or None when a reply was already sent.
@@ -140,7 +139,10 @@ async def _resolve_open_session(ctx, gw2_session_dal, rs_session, api_key, user_
         live_stats = await gw2_utils.get_user_stats(ctx.bot, api_key)
         if not live_stats:
             await progress_msg.delete()
-            await gw2_utils.send_msg(ctx, gw2_messages.Session.IN_PROGRESS)
+            if missing:
+                await gw2_utils.send_missing_permissions(ctx, gw2_messages.Session.TITLE, missing)
+            else:
+                await gw2_utils.send_msg(ctx, gw2_messages.Session.IN_PROGRESS)
             return None
         live_stats["date"] = bot_utils.convert_datetime_to_str_short(bot_utils.get_current_date_time())
         return rs_session, live_stats, True, progress_msg
@@ -156,7 +158,10 @@ async def _resolve_open_session(ctx, gw2_session_dal, rs_session, api_key, user_
     rs_session = await gw2_session_dal.get_user_last_session(user_id)
     if not rs_session or rs_session[0]["end"] is None:
         await progress_msg.delete()
-        await bot_utils.send_error_msg(ctx, gw2_messages.Session.BOT_STILL_UPDATING)
+        if missing:
+            await gw2_utils.send_missing_permissions(ctx, gw2_messages.Session.TITLE, missing)
+        else:
+            await bot_utils.send_error_msg(ctx, gw2_messages.Session.BOT_STILL_UPDATING)
         return None
     return rs_session, rs_session[0]["end"], False, progress_msg
 

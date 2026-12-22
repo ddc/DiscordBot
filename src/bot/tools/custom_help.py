@@ -57,7 +57,7 @@ class CustomHelpCommand(commands.DefaultHelpCommand):
         super().__init__(**options)
 
     async def send_bot_help(self, mapping):
-        """Override to add per-group subcommand pages after the overview page."""
+        """Override to add one page per top-level command after the overview page."""
         ctx = self.context
         bot = ctx.bot
 
@@ -74,28 +74,51 @@ class CustomHelpCommand(commands.DefaultHelpCommand):
         max_size = self.get_max_size(filtered)
         to_iterate = itertools.groupby(filtered, key=get_category)
 
-        groups = []
+        page_commands = []
         for category, cmds in to_iterate:
             cmds = sorted(cmds, key=lambda c: c.name) if self.sort_commands else list(cmds)
             self.add_indented_commands(cmds, heading=category, max_size=max_size)
-            for cmd in cmds:
-                if isinstance(cmd, commands.Group):
-                    groups.append(cmd)
+            page_commands.extend(cmds)
 
         note = self.get_ending_note()
         if note:
             self.paginator.add_line()
             self.paginator.add_line(note)
 
-        # Add a separate page for each group with its subcommands
-        for group in groups:
-            subcommands = await self.filter_commands(group.commands, sort=self.sort_commands)
-            if subcommands:
-                self.paginator.close_page()
-                heading = f"{group.qualified_name} subcommands:"
-                self.add_indented_commands(subcommands, heading=heading, max_size=self.get_max_size(subcommands))
+        for cmd in page_commands:
+            self.paginator.close_page()
+            await self._add_command_page(cmd)
 
         await self.send_pages()
+
+    async def _add_command_page(self, command: commands.Command) -> None:
+        """Add the page of a top-level command, listing every subcommand of a group."""
+        if not isinstance(command, commands.Group):
+            self.add_command_formatting(command)
+            return
+
+        self.paginator.add_line(self.get_command_signature(command), empty=True)
+        if command.short_doc:
+            self.paginator.add_line(command.short_doc, empty=True)
+
+        subcommands = await self._collect_subcommands(command)
+        if not subcommands:
+            return
+
+        names = [sub.qualified_name.removeprefix(f"{command.qualified_name} ") for sub in subcommands]
+        width = max(map(len, names))
+        self.paginator.add_line("Subcommands:")
+        for name, sub in zip(names, subcommands, strict=True):
+            self.paginator.add_line(self.shorten_text(f"  {name:<{width}} {sub.short_doc}"))
+
+    async def _collect_subcommands(self, group: commands.Group) -> list[commands.Command]:
+        """Return the visible subcommands of a group, including nested ones."""
+        collected = []
+        for sub in await self.filter_commands(group.commands, sort=self.sort_commands):
+            collected.append(sub)
+            if isinstance(sub, commands.Group):
+                collected.extend(await self._collect_subcommands(sub))
+        return collected
 
     async def send_pages(self):
         """Override send_pages to send as paginated regular messages."""

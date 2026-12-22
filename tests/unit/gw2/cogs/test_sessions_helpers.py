@@ -29,16 +29,46 @@ def _activity(name, activity_type=discord.ActivityType.playing):
     return activity
 
 
-class TestMissingPermissionsMsg:
-    def test_returns_none_when_any_permission_present(self, ctx):
-        assert sessions._missing_permissions_msg(ctx, "wallet") is None
+class TestAddMissingPermissionFields:
+    def test_no_fields_when_all_present(self):
+        embed = discord.Embed()
+        sessions._add_missing_permission_fields(embed, "account,characters,progression,wallet")
+        assert not embed.fields
 
-    def test_lists_every_permission_as_missing(self, ctx):
-        msg = sessions._missing_permissions_msg(ctx, "guilds,pvp")
-        assert msg.startswith(gw2_messages.Session.MISSING_PERMISSIONS_TITLE)
-        for name in ("account", "characters", "progression", "wallet"):
-            assert f"- {name} is MISSING" in msg
-        assert gw2_messages.Key.add_info_help("!") in msg
+    def test_one_field_per_missing_section(self):
+        embed = discord.Embed()
+        sessions._add_missing_permission_fields(embed, "account")
+        assert {f.name: f.value for f in embed.fields} == {
+            gw2_messages.Session.TIMES_YOU_DIED: "`Need characters permission`",
+            gw2_messages.Session.WVW_STATS: "`Need progression permission`",
+            gw2_messages.Session.WALLET: "`Need wallet permission`",
+        }
+
+
+class TestLiveSessionMissingPermission:
+    @pytest.mark.asyncio
+    async def test_shows_missing_permission_instead_of_in_progress(self, ctx):
+        with (
+            patch(f"{MODULE}.gw2_utils.send_progress_embed", new_callable=AsyncMock),
+            patch(f"{MODULE}.gw2_utils.get_user_stats", new_callable=AsyncMock, return_value=None),
+            patch(f"{MODULE}.gw2_utils.send_missing_permissions", new_callable=AsyncMock) as mock_missing,
+        ):
+            result = await sessions._resolve_open_session(ctx, MagicMock(), [{}], "k", 1, True, ["wallet"])
+        assert result is None
+        mock_missing.assert_awaited_once_with(ctx, gw2_messages.Session.TITLE, ["wallet"])
+
+    @pytest.mark.asyncio
+    async def test_shows_missing_permission_when_session_cannot_be_finalized(self, ctx):
+        dal = MagicMock(get_user_last_session=AsyncMock(return_value=None))
+        with (
+            patch(f"{MODULE}.gw2_utils.is_session_ending", return_value=False),
+            patch(f"{MODULE}.gw2_utils.send_progress_embed", new_callable=AsyncMock),
+            patch(f"{MODULE}.gw2_utils.end_session", new_callable=AsyncMock),
+            patch(f"{MODULE}.gw2_utils.send_missing_permissions", new_callable=AsyncMock) as mock_missing,
+        ):
+            result = await sessions._resolve_open_session(ctx, dal, [{}], "k", 1, False, ["wallet"])
+        assert result is None
+        mock_missing.assert_awaited_once_with(ctx, gw2_messages.Session.TITLE, ["wallet"])
 
 
 class TestSessionEndingMsg:

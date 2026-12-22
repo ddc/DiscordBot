@@ -51,7 +51,7 @@ def mock_ctx():
 
 async def _run(ctx, *args, api_response=None, api_side_effect=None, key_rows=None):
     """Run the daily command with the key DAL, GW2 client and send helpers patched."""
-    key_rows = [{"key": "test-api-key"}] if key_rows is None else key_rows
+    key_rows = [{"key": "test-api-key", "permissions": "account,progression"}] if key_rows is None else key_rows
     with (
         patch("src.gw2.cogs.daily.Gw2KeyDal") as mock_dal,
         patch("src.gw2.cogs.daily.Gw2Client") as mock_client,
@@ -148,3 +148,13 @@ async def test_daily_api_error(mock_ctx):
     mocks = await _run(mock_ctx, api_side_effect=err)
     mocks["error"].assert_awaited_once_with(mock_ctx, err)
     mocks["paginated"].assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_daily_missing_permission(mock_ctx):
+    with patch("src.gw2.tools.gw2_utils.bot_utils.send_embed", new_callable=AsyncMock) as mock_send:
+        mocks = await _run(mock_ctx, key_rows=[{"key": "k", "permissions": "account"}])
+    embed = mock_send.call_args[0][1]
+    assert embed.title == gw2_messages.Daily.title("daily")
+    assert embed.description == "`Need progression permission`"
+    mocks["call_api"].assert_not_awaited()

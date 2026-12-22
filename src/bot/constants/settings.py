@@ -18,7 +18,7 @@ class BotSettings(BaseSettings):
     token: str | None = Field(default=None)
     bg_activity_timer: int = Field(default=0)
     allowed_dm_commands: str = Field(default="owner, about, gw2")
-    bot_reaction_words: str = Field(default="stupid, retard, retarded, noob")
+    reaction_words: str = Field(default="stupid, retard, retarded, noob")
     embed_color: str = Field(default="green")
     embed_owner_color: str = Field(default="dark_purple")
     exclusive_users: str = Field(default="")

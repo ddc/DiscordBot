@@ -7,7 +7,7 @@ sys.modules["ddcDatabases"] = Mock()
 
 import discord
 import pytest
-from src.__main__ import _create_bot_activity, _get_command_prefix, run_bot
+from src.__main__ import _create_bot_activity, _get_bot_description, _get_command_prefix, _get_saved_game, run_bot
 from src.bot.constants import messages, variables
 from unittest.mock import AsyncMock, MagicMock, patch
 lazy from src import __main__ as main_module
@@ -65,8 +65,70 @@ class TestGetCommandPrefix:
             assert messages.Bot.INIT_PREFIX_FAILED in warning_msg
 
 
+class TestGetSavedGame:
+    """Test cases for _get_saved_game."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("saved_game", ["testGame", None])
+    async def test_returns_database_value(self, saved_game):
+        """Verify the stored game is returned as is."""
+        with patch("src.__main__.BotConfigsDal") as mock_dal_class:
+            mock_dal_class.return_value = AsyncMock()
+            mock_dal_class.return_value.get_bot_game.return_value = saved_game
+
+            assert await _get_saved_game(MagicMock(), MagicMock()) == saved_game
+
+    @pytest.mark.asyncio
+    async def test_exception_returns_none(self):
+        """Verify a database error is logged and None is returned."""
+        mock_log = MagicMock()
+        with patch("src.__main__.BotConfigsDal", side_effect=RuntimeError("db connection failed")):
+            assert await _get_saved_game(MagicMock(), mock_log) is None
+
+        assert messages.Bot.INIT_GAME_FAILED in mock_log.warning.call_args[0][0]
+
+
+class TestGetBotDescription:
+    """Test cases for _get_bot_description."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("stored", "expected"), [("My bot", "My bot"), (None, variables.DESCRIPTION), ("", variables.DESCRIPTION)]
+    )
+    async def test_returns_stored_or_default(self, stored, expected):
+        """Verify the stored description is used, or the default when empty."""
+        with patch("src.__main__.BotConfigsDal") as mock_dal_class:
+            mock_dal_class.return_value = AsyncMock()
+            mock_dal_class.return_value.get_bot_description.return_value = stored
+
+            assert await _get_bot_description(MagicMock(), MagicMock()) == expected
+
+    @pytest.mark.asyncio
+    async def test_exception_returns_default(self):
+        """Verify a database error is logged and the default is returned."""
+        mock_log = MagicMock()
+        with patch("src.__main__.BotConfigsDal", side_effect=RuntimeError("db connection failed")):
+            assert await _get_bot_description(MagicMock(), mock_log) == variables.DESCRIPTION
+
+        assert messages.Bot.INIT_DESCRIPTION_FAILED in mock_log.warning.call_args[0][0]
+
+
 class TestCreateBotActivity:
     """Test cases for _create_bot_activity."""
+
+    @patch("src.__main__.get_bot_settings")
+    def test_saved_game_is_used(self, mock_get_bot_settings):
+        """Verify the saved game takes priority over GAMES_INCLUDED."""
+        mock_get_bot_settings.return_value = MagicMock(exclusive_users="")
+
+        assert _create_bot_activity("!", "testGame").name == "testGame | !help"
+
+    @patch("src.__main__.get_bot_settings")
+    def test_exclusive_users_override_saved_game(self, mock_get_bot_settings):
+        """Verify exclusive mode ignores the saved game."""
+        mock_get_bot_settings.return_value = MagicMock(exclusive_users="user1")
+
+        assert _create_bot_activity("!", "testGame").name == "PRIVATE BOT | !help"
 
     @patch("src.__main__.get_bot_settings")
     def test_create_bot_activity_no_exclusive_users(self, mock_get_bot_settings):
@@ -190,6 +252,10 @@ class TestMain:
             "PostgreSQL": patch.object(main_module, "PostgreSQL", return_value=_async_cm("db-session")),
             "Bot": patch.object(main_module, "Bot", return_value=_async_cm(bot)),
             "prefix": patch.object(main_module, "_get_command_prefix", new_callable=AsyncMock, return_value="!"),
+            "saved_game": patch.object(main_module, "_get_saved_game", new_callable=AsyncMock, return_value="testGame"),
+            "description": patch.object(
+                main_module, "_get_bot_description", new_callable=AsyncMock, return_value="My bot"
+            ),
             "activity": patch.object(main_module, "_create_bot_activity", return_value=discord.Game(name="x")),
             "bg_tasks": patch.object(main_module.bot_utils, "init_background_tasks"),
             "exit": patch.object(main_module.sys, "exit", side_effect=SystemExit(1)),
@@ -211,8 +277,10 @@ class TestMain:
     async def test_starts_and_closes_bot(self, env):
         await env["module"].main()
 
+        env["activity"].assert_called_once_with("!", "testGame")
         kwargs = env["Bot"].call_args.kwargs
         assert kwargs["command_prefix"] == "!"
+        assert kwargs["description"] == "My bot"
         assert kwargs["aiosession"] == "http-session"
         assert kwargs["db_session"] == "db-session"
         assert kwargs["owner_id"] == int(variables.AUTHOR_ID)

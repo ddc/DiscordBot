@@ -26,7 +26,28 @@ async def _get_command_prefix(database_session, log) -> str:
         return variables.PREFIX
 
 
-def _create_bot_activity(command_prefix: str) -> discord.Game:
+async def _get_saved_game(database_session, log) -> str | None:
+    """Get the saved bot game from database."""
+    try:
+        bot_configs_dal = BotConfigsDal(database_session, log)
+        return await bot_configs_dal.get_bot_game()
+    except Exception as e:
+        log.warning(f"{messages.Bot.INIT_GAME_FAILED}: {e}")
+        return None
+
+
+async def _get_bot_description(database_session, log) -> str:
+    """Get bot description from database or use default."""
+    try:
+        bot_configs_dal = BotConfigsDal(database_session, log)
+        db_description = await bot_configs_dal.get_bot_description()
+        return db_description or variables.DESCRIPTION
+    except Exception as e:
+        log.warning(f"{messages.Bot.INIT_DESCRIPTION_FAILED}: {e}")
+        return variables.DESCRIPTION
+
+
+def _create_bot_activity(command_prefix: str, saved_game: str | None = None) -> discord.Game:
     """Create bot activity/status."""
     help_cmd = f"{command_prefix}help"
 
@@ -36,6 +57,8 @@ def _create_bot_activity(command_prefix: str) -> discord.Game:
 
     if exclusive_users:
         game_desc = f"PRIVATE BOT | {help_cmd}"
+    elif saved_game:
+        game_desc = f"{saved_game} | {help_cmd}"
     else:
         system_random = random.SystemRandom()
         game = system_random.choice(variables.GAMES_INCLUDED)
@@ -60,7 +83,9 @@ async def main() -> None:
         async with ClientSession() as client_session, PostgreSQL() as database_session:
             # Get configuration
             command_prefix = await _get_command_prefix(database_session, log)
-            activity = _create_bot_activity(command_prefix)
+            saved_game = await _get_saved_game(database_session, log)
+            activity = _create_bot_activity(command_prefix, saved_game)
+            description = await _get_bot_description(database_session, log)
 
             # Configure bot
             bot_kwargs = {
@@ -68,7 +93,7 @@ async def main() -> None:
                 "activity": activity,
                 "intents": discord.Intents.all(),
                 "help_command": CustomHelpCommand(dm_help=variables.DM_HELP_COMMAND),
-                "description": variables.DESCRIPTION,
+                "description": description,
                 "owner_id": int(variables.AUTHOR_ID),
                 "aiosession": client_session,
                 "db_session": database_session,

@@ -43,6 +43,10 @@ async def daily(ctx, period: str = "daily"):
         msg += gw2_messages.Key.more_info_help(ctx.prefix)
         return await bot_utils.send_error_msg(ctx, msg)
 
+    missing = gw2_utils.get_missing_permissions(rs[0]["permissions"], "account", "progression")
+    if missing:
+        return await gw2_utils.send_missing_permissions(ctx, gw2_messages.Daily.title(period), missing)
+
     api_key = str(rs[0]["key"])
     progress_msg = await gw2_utils.send_progress_embed(ctx)
     try:

@@ -28,7 +28,7 @@ class TestBotInit:
         mock_bot_settings = MagicMock()
         mock_bot_settings.bg_activity_timer = 0
         mock_bot_settings.allowed_dm_commands = "owner, about"
-        mock_bot_settings.bot_reaction_words = "stupid, retard"
+        mock_bot_settings.reaction_words = "stupid, retard"
         mock_bot_settings.embed_color = "green"
         mock_bot_settings.embed_owner_color = "dark_purple"
         mock_bot_settings.exclusive_users = ""
@@ -131,7 +131,7 @@ class TestLoadSettings:
         mock_bot_settings = MagicMock()
         mock_bot_settings.bg_activity_timer = 300
         mock_bot_settings.allowed_dm_commands = "owner, about"
-        mock_bot_settings.bot_reaction_words = "stupid, retard"
+        mock_bot_settings.reaction_words = "stupid, retard"
         mock_bot_settings.embed_color = "green"
         mock_bot_settings.embed_owner_color = "dark_purple"
         mock_bot_settings.exclusive_users = "user1"
@@ -193,7 +193,7 @@ class TestLoadSettings:
 
         mock_bot_settings = MagicMock()
         mock_bot_settings.allowed_dm_commands = "owner, about, gw2"
-        mock_bot_settings.bot_reaction_words = ""
+        mock_bot_settings.reaction_words = ""
         mock_get_bot.return_value = mock_bot_settings
 
         mock_gw2_settings = MagicMock()
@@ -222,7 +222,7 @@ class TestLoadSettings:
 
         mock_bot_settings = MagicMock()
         mock_bot_settings.allowed_dm_commands = ""
-        mock_bot_settings.bot_reaction_words = ""
+        mock_bot_settings.reaction_words = ""
         mock_get_bot.return_value = mock_bot_settings
 
         mock_gw2_settings = MagicMock()
@@ -249,7 +249,7 @@ class TestLoadSettings:
 
         mock_bot_settings = MagicMock()
         mock_bot_settings.allowed_dm_commands = "owner"
-        mock_bot_settings.bot_reaction_words = "stupid, retard, idiot"
+        mock_bot_settings.reaction_words = "stupid, retard, idiot"
         mock_get_bot.return_value = mock_bot_settings
 
         mock_gw2_settings = MagicMock()
@@ -280,7 +280,7 @@ class TestLoadSettings:
 
         mock_bot_settings = MagicMock()
         mock_bot_settings.allowed_dm_commands = "owner"
-        mock_bot_settings.bot_reaction_words = ""
+        mock_bot_settings.reaction_words = ""
         mock_get_bot.return_value = mock_bot_settings
 
         mock_gw2_settings = MagicMock()

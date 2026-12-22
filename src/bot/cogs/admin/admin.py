@@ -5,6 +5,7 @@ from src.bot.discord_bot import Bot
 from src.bot.tools import bot_utils
 from src.bot.tools.checks import Checks
 from src.bot.tools.cooldowns import CoolDowns
+from src.database.dal.bot.bot_configs_dal import BotConfigsDal
 
 
 class Admin(commands.Cog):
@@ -37,10 +38,14 @@ class Admin(commands.Cog):
 
         await ctx.message.channel.typing()
 
+        bot_configs_dal = BotConfigsDal(self.bot.db_session, self.bot.log)
+        await bot_configs_dal.update_bot_game(game)
+
         # Update bot game status
         prefix = self.bot.command_prefix[0]
         bot_game_desc = f"{game} | {prefix}help"
         activity = discord.Game(name=bot_game_desc)
+        self.bot.activity = activity
         await self.bot.change_presence(activity=activity)
 
         # Create success embed

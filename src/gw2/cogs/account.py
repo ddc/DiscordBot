@@ -68,7 +68,16 @@ def _build_base_embed(ctx, api_req_acc: dict, server_name: str, population: str)
 
 
 async def _add_achievement_fields(ctx, embed: discord.Embed, achievements, api_req_acc: dict) -> None:
-    embed.add_field(name="Fractal Level", value=chat_formatting.inline(api_req_acc["fractal_level"]), inline=False)
+    embed.add_field(
+        name=gw2_messages.Fractals.HIGHEST_LEVEL,
+        value=chat_formatting.inline(api_req_acc["fractal_level"]),
+        inline=False,
+    )
+    embed.add_field(
+        name=gw2_messages.Fractals.LEVELS_COMPLETED,
+        value=gw2_utils.format_fractal_levels(gw2_utils.get_completed_fractal_levels(achievements)),
+        inline=False,
+    )
 
     achiev_points = await gw2_utils.calculate_user_achiev_points(ctx, achievements, api_req_acc)
     embed.add_field(name="Achievements Points", value=chat_formatting.inline(str(achiev_points)), inline=False)
@@ -84,23 +93,65 @@ def _add_pvp_field(embed: discord.Embed, pvp_stats: dict) -> None:
     embed.add_field(name="PVP Rank", value=chat_formatting.inline(f"{pvp_title} ({pvprank})"), inline=False)
 
 
+def _add_missing_permission_fields(embed: discord.Embed, permission: str, names: tuple[str, ...]) -> None:
+    for name in names:
+        embed.add_field(name=name, value=gw2_utils.need_permission(permission), inline=False)
+
+
+async def _add_unlocks_field(ctx, gw2_api, api_key, embed: discord.Embed) -> None:
+    """Add how many account unlocks are owned out of the total available."""
+    sem = asyncio.Semaphore(5)
+
+    async def count(uri: str, key: str | None = None) -> int | None:
+        async with sem:
+            try:
+                return len(await gw2_api.call_api(uri, key))
+            except Exception as e:
+                ctx.bot.log.warning(f"Failed to fetch {uri}: {e}")
+                return None
+
+    async def line(label: str, owned_uri: str, total_uri: str) -> str:
+        owned, total = await asyncio.gather(count(owned_uri, api_key), count(total_uri))
+        if owned is None:
+            return f"{label}: N/A"
+        return f"{label}: {owned}" if total is None else f"{label}: {owned}/{total}"
+
+    lines = await asyncio.gather(*[line(*unlock) for unlock in gw2_variables.ACCOUNT_UNLOCKS])
+    embed.add_field(name="Unlocks", value=chat_formatting.inline("\n".join(lines)), inline=False)
+
+
 async def _add_optional_fields(ctx, gw2_api, api_key, permissions, api_req_acc, embed, progress_msg, progress_embed):
     """Fetch the permission-gated endpoints in parallel and add their fields."""
-    # (required permission, result name, endpoint)
+    # (required permission, result name, endpoint, section titles)
     endpoints = (
-        ("characters", "characters", gw2_variables.API_CHARACTERS),
-        ("progression", "achievements", gw2_variables.API_ACCOUNT_ACHIEVEMENTS),
-        ("pvp", "pvp", gw2_variables.API_PVP_STATS),
+        ("characters", "characters", gw2_variables.API_CHARACTERS, ("Characters",)),
+        (
+            "progression",
+            "achievements",
+            gw2_variables.API_ACCOUNT_ACHIEVEMENTS,
+            (
+                gw2_messages.Fractals.HIGHEST_LEVEL,
+                gw2_messages.Fractals.LEVELS_COMPLETED,
+                "Achievements Points",
+                "WvW Rank",
+            ),
+        ),
+        ("pvp", "pvp", gw2_variables.API_PVP_STATS, ("PVP Rank",)),
     )
-    optional_tasks = [(name, gw2_api.call_api(uri, api_key)) for perm, name, uri in endpoints if perm in permissions]
-    if not optional_tasks:
-        return
+    granted = [endpoint for endpoint in endpoints if endpoint[0] in permissions]
+    if granted or "unlocks" in permissions:
+        progress_embed.description = "🔄 **Please wait, I'm fetching additional details...** (this may take a moment)"
+        await progress_msg.edit(embed=progress_embed)
 
-    progress_embed.description = "🔄 **Please wait, I'm fetching additional details...** (this may take a moment)"
-    await progress_msg.edit(embed=progress_embed)
-
-    results = await asyncio.gather(*[task for _, task in optional_tasks], return_exceptions=True)
-    for (name, _), result in zip(optional_tasks, results, strict=True):
+    results = await asyncio.gather(
+        *[gw2_api.call_api(uri, api_key) for _, _, uri, _ in granted], return_exceptions=True
+    )
+    results_by_name = {name: result for (_, name, _, _), result in zip(granted, results, strict=True)}
+    for permission, name, _, titles in endpoints:
+        if permission not in permissions:
+            _add_missing_permission_fields(embed, permission, titles)
+            continue
+        result = results_by_name[name]
         if isinstance(result, Exception):
             ctx.bot.log.warning(f"Failed to fetch {name}: {result}")
         elif name == "characters":
@@ -110,8 +161,13 @@ async def _add_optional_fields(ctx, gw2_api, api_key, permissions, api_req_acc, 
         else:
             _add_pvp_field(embed, result)
 
+    if "unlocks" in permissions:
+        await _add_unlocks_field(ctx, gw2_api, api_key, embed)
+    else:
+        _add_missing_permission_fields(embed, "unlocks", ("Unlocks",))
 
-async def _add_guild_fields(ctx, gw2_api, api_key, api_req_acc, embed, progress_msg, progress_embed):
+
+async def _add_guild_fields(ctx, gw2_api, api_key, permissions, api_req_acc, embed, progress_msg, progress_embed):
     """Fetch guild names (the most expensive part) and add Guilds / Guild Leader fields."""
     guild_ids = api_req_acc.get("guilds")
     if not guild_ids:
@@ -136,7 +192,9 @@ async def _add_guild_fields(ctx, gw2_api, api_key, api_req_acc, embed, progress_
 
     if guilds_names:
         embed.add_field(name="Guilds", value=chat_formatting.inline("\n".join(guilds_names)), inline=False)
-    if guild_leader_names:
+    if "guilds" not in permissions:
+        _add_missing_permission_fields(embed, "guilds", ("Guild Leader",))
+    elif guild_leader_names:
         embed.add_field(name="Guild Leader", value=chat_formatting.inline("\n".join(guild_leader_names)), inline=False)
 
 
@@ -146,6 +204,7 @@ async def account(ctx):
     """Display general information about your Guild Wars 2 account.
 
     Required API permissions: account
+    Optional API permissions: characters, guilds, progression, pvp, unlocks
 
     Usage:
         gw2 account
@@ -158,7 +217,7 @@ async def account(ctx):
         return await bot_utils.send_error_msg(ctx, _key_help_msg(ctx, gw2_messages.Key.NO_API_KEY))
 
     api_key = str(rs[0]["key"])
-    permissions = str(rs[0]["permissions"])
+    permissions = gw2_utils.parse_permissions(rs[0]["permissions"])
     gw2_api = Gw2Client(ctx.bot)
 
     # Validate API key
@@ -168,7 +227,7 @@ async def account(ctx):
         return await bot_utils.send_error_msg(ctx, _key_help_msg(ctx, header))
 
     if "account" not in permissions:
-        return await bot_utils.send_error_msg(ctx, gw2_messages.Key.NO_ACCOUNT_PERMISSION, True)
+        return await gw2_utils.send_missing_permissions(ctx, "Account", ["account"])
 
     try:
         # Send progress message as embed
@@ -185,7 +244,7 @@ async def account(ctx):
 
         progress = (progress_msg, progress_embed)
         await _add_optional_fields(ctx, gw2_api, api_key, permissions, api_req_acc, embed, *progress)
-        await _add_guild_fields(ctx, gw2_api, api_key, api_req_acc, embed, *progress)
+        await _add_guild_fields(ctx, gw2_api, api_key, permissions, api_req_acc, embed, *progress)
 
         created = api_req_acc["created"].split("T", 1)[0]
         embed.add_field(name="Created", value=chat_formatting.inline(created), inline=False)

@@ -124,7 +124,7 @@ class TestCharactersCommand:
                     assert "gw2 key add" in error_msg or "key add" in error_msg
 
     @pytest.mark.asyncio
-    async def test_characters_missing_characters_permission_sends_error(self, mock_ctx):
+    async def test_characters_missing_characters_permission_shows_message(self, mock_ctx):
         """Test characters command with missing characters permission."""
         no_chars_permission_data = [{"key": "test-api-key-12345", "permissions": "account,progression"}]
         with patch("src.gw2.cogs.characters.Gw2KeyDal") as mock_dal:
@@ -135,15 +135,14 @@ class TestCharactersCommand:
                 mock_client_instance.check_api_key = AsyncMock(
                     return_value={"name": "TestKey", "permissions": ["account", "progression"]}
                 )
-                with patch("src.gw2.cogs.characters.bot_utils.send_error_msg") as mock_error:
-                    mock_error.return_value = None
+                with patch("src.gw2.tools.gw2_utils.bot_utils.send_embed", new_callable=AsyncMock) as mock_send:
                     await characters(mock_ctx)
-                    mock_error.assert_called_once()
-                    error_msg = mock_error.call_args[0][1]
-                    assert "permission" in error_msg.lower()
+                    embed = mock_send.call_args[0][1]
+                    assert embed.title == "Characters"
+                    assert embed.description == "`Need characters permission`"
 
     @pytest.mark.asyncio
-    async def test_characters_missing_account_permission_sends_error(self, mock_ctx):
+    async def test_characters_missing_account_permission_shows_message(self, mock_ctx):
         """Test characters command with missing account permission."""
         no_account_permission_data = [{"key": "test-api-key-12345", "permissions": "characters,progression"}]
         with patch("src.gw2.cogs.characters.Gw2KeyDal") as mock_dal:
@@ -154,12 +153,11 @@ class TestCharactersCommand:
                 mock_client_instance.check_api_key = AsyncMock(
                     return_value={"name": "TestKey", "permissions": ["characters", "progression"]}
                 )
-                with patch("src.gw2.cogs.characters.bot_utils.send_error_msg") as mock_error:
-                    mock_error.return_value = None
+                with patch("src.gw2.tools.gw2_utils.bot_utils.send_embed", new_callable=AsyncMock) as mock_send:
                     await characters(mock_ctx)
-                    mock_error.assert_called_once()
-                    error_msg = mock_error.call_args[0][1]
-                    assert "permission" in error_msg.lower()
+                    embed = mock_send.call_args[0][1]
+                    assert embed.title == "Characters"
+                    assert embed.description == "`Need account permission`"
 
     @pytest.mark.asyncio
     async def test_characters_successful_with_character_data(
