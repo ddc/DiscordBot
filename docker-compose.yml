@@ -14,7 +14,7 @@ services:
       DOCKER_BUILDKIT: 1
     networks:
       - postgres_network
-    command: ["sh", "-c", "uv run --frozen --no-sync alembic upgrade head && touch /tmp/alembic_done && sleep infinity"]
+    command: ["sh", "-c", "/app/.venv/bin/alembic upgrade head && touch /tmp/alembic_done && sleep infinity"]
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/alembic_done"]
       start_interval: 5s
@@ -32,6 +32,7 @@ services:
         - LOG_DIRECTORY=${LOG_DIRECTORY}
     container_name: discordbot
     restart: always
+    init: true
     env_file: .env
     volumes:
         - ./logs:${LOG_DIRECTORY}
@@ -40,7 +41,7 @@ services:
     depends_on:
       discordbot_alembic:
         condition: service_healthy
-    command: ["uv", "run", "--frozen", "--no-sync", "python", "-m", "src"]
+    command: ["/app/.venv/bin/python", "-m", "src"]
 
 networks:
   postgres_network:

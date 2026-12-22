@@ -48,7 +48,7 @@ services:
     depends_on:
       discordbot_database:
         condition: service_healthy
-    command: ["sh", "-c", "uv run --frozen --no-sync alembic upgrade head && touch /tmp/alembic_done && sleep infinity"]
+    command: ["sh", "-c", "/app/.venv/bin/alembic upgrade head && touch /tmp/alembic_done && sleep infinity"]
     deploy:
       restart_policy:
         delay: 60s
