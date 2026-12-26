@@ -6,7 +6,7 @@ import time
 import traceback
 from aiohttp import ClientSession
 from ddcdatabases import PostgreSQL
-from pythonlogs import TimedRotatingLog
+from pythonlogs import TimedLogger
 from src.bot.constants import messages, variables
 from src.bot.constants.settings import get_bot_settings
 from src.bot.discord_bot import Bot
@@ -71,7 +71,7 @@ async def main() -> None:
     """Main bot initialization and startup function."""
 
     # using .env file, no log arguments needed
-    log = TimedRotatingLog()
+    log = TimedLogger()
 
     try:
         # Validate bot token early

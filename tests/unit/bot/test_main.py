@@ -246,7 +246,7 @@ class TestMain:
         log = MagicMock()
         settings = MagicMock(token="TOKEN-123")
         patches = {
-            "TimedRotatingLog": patch.object(main_module, "TimedRotatingLog", return_value=log),
+            "TimedLogger": patch.object(main_module, "TimedLogger", return_value=log),
             "get_bot_settings": patch.object(main_module, "get_bot_settings", return_value=settings),
             "ClientSession": patch.object(main_module, "ClientSession", return_value=_async_cm("http-session")),
             "PostgreSQL": patch.object(main_module, "PostgreSQL", return_value=_async_cm("db-session")),
