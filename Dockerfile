@@ -13,7 +13,7 @@ ENV WORKDIR=/app \
 
 WORKDIR ${WORKDIR}
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/
 
 RUN set -ex && \
     apk upgrade --no-cache && \

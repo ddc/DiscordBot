@@ -1,6 +1,6 @@
 [project]
 name = "DiscordBot"
-version = "4.0.3"
+version = "4.0.4"
 description = "A simple Discord bot with multi-provider AI commands and server administration tools"
 urls.Repository = "https://github.com/ddc/DiscordBot"
 urls.Homepage = "https://ddc.github.io/DiscordBot"
@@ -32,16 +32,16 @@ classifiers = [
 requires-python = ">=3.15"
 dependencies = [
   "alembic>=1.20.1",
-  "anthropic>=2.24.0",
+  "anthropic>=2.25.0",
   "beautifulsoup4>=4.15.0",
   "better-profanity>=0.7.0",
-  "ddcdatabases[postgres]>=5.0.5",
+  "ddcdatabases[postgres]>=5.0.6",
   "discord-py>=2.7.1",
   "google-genai>=3.12.0",
   "gTTS>=2.5.4",
-  "openai>=3.74.1",
+  "openai>=3.76.1",
   "PyNaCl>=1.6.2",
-  "pythonLogs>=7.0.2",
+  "pythonLogs>=8.0.1",
   "uuid-utils>=1.3.0",
 ]
 
@@ -51,18 +51,14 @@ dev = [
     "poethepoet>=0.49.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
-    "testcontainers[postgres]>=4.15.0",
+    "testcontainers[postgres]>=4.16.0",
 ]
 
 [tool.poe.tasks]
-linter.shell = "uv run ruff check --fix . && uv run ruff format ."
-snyk-export.shell = "uv export --no-hashes --no-annotate --all-extras --all-groups --format requirements-txt > requirements.txt && uvx pre-commit run --all-files || uvx pre-commit run --all-files"
-snyk-container.shell = "docker build -t discordbot:snyk-scan . && snyk container test discordbot:snyk-scan --file=Dockerfile; docker rmi discordbot:snyk-scan"
-snyk.sequence = ["snyk-export", { shell = "uv pip install pip && snyk test --file=requirements.txt && snyk code test; uv pip uninstall pip" }, "snyk-container"]
-profile = "uv run python -m profiling.sampling run --async-aware --pstats -o profile_unit.prof -m pytest tests/unit"
-profile-integration = "uv run python -m profiling.sampling run --async-aware --pstats -o profile_integration.prof -m pytest tests/integration"
-hadolint.shell = "docker run --rm -i -v $(pwd)/.hadolint.yml:/.config/hadolint.yml:ro hadolint/hadolint < Dockerfile"
-test-docker = "uv run pytest tests/docker"
+linter.sequence = [
+  { cmd = "uv run ruff check --fix ." },
+  { cmd = "uv run ruff format ." },
+]
 test-unit.sequence = [
   { shell = "uv run coverage erase" },
   { shell = "uv run coverage run --append -m pytest tests/unit" },
@@ -81,7 +77,12 @@ tests.sequence = [
   { shell = "uv run coverage report" },
   { shell = "uv run coverage xml" },
 ]
-updatedev.sequence = ["linter", { shell = "uv lock --upgrade && uv sync --all-extras --all-groups" }, "snyk-export"]
+audit = "uv audit --preview-features audit-command"
+profile = "uv run python -m profiling.sampling run --async-aware --pstats -o profile_unit.prof -m pytest tests/unit"
+profile-integration = "uv run python -m profiling.sampling run --async-aware --pstats -o profile_integration.prof -m pytest tests/integration"
+hadolint.shell = "docker run --rm -i -v $(pwd)/.hadolint.yml:/.config/hadolint.yml:ro hadolint/hadolint < Dockerfile"
+test-docker = "uv run pytest tests/docker"
+updatedev.sequence = ["linter", { shell = "uv lock --upgrade && uv sync --all-extras --all-groups" }, "audit"]
 migration = "uv run --frozen alembic upgrade head"
 
 [tool.pytest.ini_options]
